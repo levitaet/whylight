@@ -19,3 +19,6 @@ CLAUDE.md
 .claude/
 # Raw Trello export: contains card e-mail addresses and member data. Use docs/BACKLOG.md.
 docs/board.json
+
+# Small synthetic or open-access test PDFs are allowed
+!tests/fixtures/*.pdf

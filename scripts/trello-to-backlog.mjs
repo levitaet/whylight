@@ -10,6 +10,7 @@ const src = process.argv[2] ?? 'docs/board.json'
 const out = process.argv[3] ?? 'docs/BACKLOG.md'
 
 const board = JSON.parse(readFileSync(src, 'utf8'))
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- plain JS script, no type syntax
 const byPos = (a, b) => a.pos - b.pos
 
 const labelsById = new Map(board.labels.map((l) => [l.id, l.name]))
