@@ -1,0 +1,6 @@
+# Keep LF everywhere (Prettier and ESLint expect it), regardless of core.autocrlf.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.pdf binary
