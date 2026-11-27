@@ -179,6 +179,14 @@
     status = 'Log copied to clipboard.'
   }
 
+  // SPIKE-03: ask the main process to open a DB in AppData and run an FTS5 query.
+  async function checkSqlite(): Promise<void> {
+    const r = await window.electron.ipcRenderer.invoke('spike:sqlite')
+    status = r.ok
+      ? `SQLite ${r.sqliteVersion} OK · FTS5 hits: ${r.fts5Hits.length} · ${r.dbPath}`
+      : `SQLite FAILED: ${r.error ?? 'unexpected hits'} · ${r.dbPath}`
+  }
+
   function onDrop(e: DragEvent): void {
     e.preventDefault()
     const file = e.dataTransfer?.files[0]
@@ -219,6 +227,7 @@
       </select>
     </label>
     <button onclick={copyLog} disabled={log.length === 0}>Copy log</button>
+    <button onclick={checkSqlite} disabled={!window.electron}>SQLite check</button>
     <span class="status">{status}</span>
   </header>
 

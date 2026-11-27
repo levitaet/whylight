@@ -55,3 +55,24 @@ the three selectors from the architecture rules.
 
 **Still to check with real papers:** a real two-column arXiv paper (ligatures, hyphenation, math), a
 scanned paper (expect no text layer → geometry-only highlights), and the packaged app (file:// URLs).
+
+## SPIKE-03: better-sqlite3 in Electron on Windows (2026-11-27)
+
+**Verdict:** works, and it's easier than the plan feared.
+
+- better-sqlite3 13 ships one prebuilt Node-API binary per platform (`prebuilds/win32-x64.node`),
+  so the same binary loads in Node 24 and Electron 44. No `electron-rebuild`, no Visual Studio
+  toolchain. This removes most of the "native build breaks on Electron updates" risk.
+- SQLite 3.54.1 with FTS5. `tokenize = 'unicode61 remove_diacritics 2'` folds accents: `arbol`
+  matches "Árbol". `bm25()` ranking works.
+- The main process opens `%APPDATA%\whylight\spike-03.db` (WAL mode) and runs an FTS5 `MATCH`.
+- `npm run build:unpack` puts the `.node` files in `app.asar.unpacked`, and the packaged exe passes
+  the same check (`WHYLIGHT_SPIKE_EXIT=1 dist\win-unpacked\whylight.exe` writes
+  `spike-03-result.json` and exits).
+- Renderer-only libraries (pdfjs-dist) belong in `devDependencies`: Vite bundles them, and as a
+  runtime dependency pdf.js pulled in `@napi-rs/canvas` (a Skia binary) for nothing.
+
+**For TASK-04:** `app.getPath('userData')` is *Roaming* AppData. Rule 7 says the live DB must
+never sit in a synced folder, and Roaming can sync on managed machines. Prefer
+`app.getPath('sessionData')` or `%LOCALAPPDATA%\Whylight` for the live DB, and record the choice in
+`docs/decisions/`.
