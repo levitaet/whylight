@@ -76,3 +76,8 @@ scanned paper (expect no text layer → geometry-only highlights), and the packa
 never sit in a synced folder, and Roaming can sync on managed machines. Prefer
 `app.getPath('sessionData')` or `%LOCALAPPDATA%\Whylight` for the live DB, and record the choice in
 `docs/decisions/`.
+
+**Checkpoint 1 (user test on real papers):** two-column selection and highlights are good, and
+highlights stay put when zooming. The packaged exe behaves the same as dev. Open issue for US-03:
+the fixed zoom is too large in a small window (you only see the top-left of the page). The reader
+should default to fit-to-width.
