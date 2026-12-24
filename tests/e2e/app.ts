@@ -1,4 +1,10 @@
-import { _electron, type ElectronApplication, type Page } from '@playwright/test'
+import {
+  _electron,
+  expect,
+  test as base,
+  type ElectronApplication,
+  type Page
+} from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,8 +15,27 @@ export interface RunningApp {
   folder: string
 }
 
-/** Starts the built app on a throwaway library. Pass a folder to reopen an earlier one. */
-export async function launchApp(
+type Launch = (folder?: string) => Promise<RunningApp>
+
+/** `launch` starts the built app on a throwaway library. Pass a folder to reopen an earlier one. */
+export const test = base.extend<{ launch: Launch }>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright requires this form
+  launch: async ({}, use) => {
+    const started: RunningApp[] = []
+    const pageErrors: Error[] = []
+    await use(async (folder) => {
+      const running = await launchApp(folder)
+      started.push(running)
+      running.page.on('pageerror', (error) => pageErrors.push(error))
+      return running
+    })
+    // Closes whatever a failed test left open. Closing twice is harmless.
+    for (const { app } of started) await app.close().catch(() => {})
+    expect(pageErrors).toEqual([])
+  }
+})
+
+async function launchApp(
   folder = mkdtempSync(join(tmpdir(), 'whylight-e2e-'))
 ): Promise<RunningApp> {
   const env = Object.fromEntries(
@@ -26,5 +51,54 @@ export async function launchApp(
       WHYLIGHT_LIBRARY_DIR: join(folder, 'library')
     }
   })
-  return { app, page: await app.firstWindow(), folder }
+  const page = await app.firstWindow()
+  page.setDefaultTimeout(10_000)
+  return { app, page, folder }
+}
+
+/** Answers the next "open file" dialogs, which Playwright can't click. */
+export async function chooseFiles(app: ElectronApplication, ...filePaths: string[]): Promise<void> {
+  await app.evaluate(({ dialog }, paths) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: paths })
+  }, filePaths)
+}
+
+export async function importPapers(
+  { app, page }: RunningApp,
+  ...filePaths: string[]
+): Promise<void> {
+  await chooseFiles(app, ...filePaths)
+  await page.getByRole('button', { name: 'Add papers' }).click()
+}
+
+/** Selects from the start of one text to the end of another, like dragging over them. */
+export async function selectText(page: Page, from: string, to = from): Promise<void> {
+  const start = await edgeOf(page, from, 'start')
+  const end = await edgeOf(page, to, 'end')
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 4 })
+  await page.mouse.move(end.x, end.y, { steps: 4 })
+  await page.mouse.up()
+}
+
+async function edgeOf(
+  page: Page,
+  text: string,
+  edge: 'start' | 'end'
+): Promise<{ x: number; y: number }> {
+  const item = page.locator('.textLayer span', { hasText: text }).first()
+  await item.waitFor()
+  return item.evaluate(
+    (element, { text, edge }) => {
+      const node = element.firstChild as Text
+      const at = node.data.indexOf(text) + (edge === 'start' ? 0 : text.length)
+      const range = document.createRange()
+      range.setStart(node, Math.max(0, at - (edge === 'start' ? 0 : 1)))
+      range.setEnd(node, at + (edge === 'start' ? 1 : 0))
+      const box = range.getBoundingClientRect()
+      return { x: edge === 'start' ? box.left + 0.5 : box.right - 0.5, y: box.top + box.height / 2 }
+    },
+    { text, edge }
+  )
 }

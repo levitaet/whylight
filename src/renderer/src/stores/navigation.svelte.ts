@@ -10,13 +10,13 @@ export type RouteName = Route['name']
 
 interface Visit {
   route: Route
-  /** What the view wants back when the user returns here, such as its scroll position. */
+  /** What the view wants back when the user returns here, such as its scroll position. Not reactive. */
   memory: Record<string, unknown>
 }
 
 /** Back and Forward for the whole app. */
 class Navigation {
-  private visits = $state<Visit[]>([{ route: { name: 'library' }, memory: {} }])
+  private visits = $state.raw<Visit[]>([{ route: { name: 'library' }, memory: {} }])
   private index = $state(0)
 
   readonly route = $derived(this.visits[this.index].route)
@@ -38,7 +38,7 @@ class Navigation {
 
   /** Changes the current route in place, without adding a step to Back. */
   replace(route: Route): void {
-    this.visits[this.index].route = route
+    this.visits = this.visits.with(this.index, { ...this.visits[this.index], route })
   }
 
   remember(key: string, value: unknown): void {

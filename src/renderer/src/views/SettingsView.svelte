@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AppInfo } from '../../../shared/api'
+  import BackupSettings from '../components/BackupSettings.svelte'
   import type { Theme } from '../../../shared/settings'
   import { settings } from '../stores/settings.svelte'
 
@@ -12,29 +13,78 @@
 
   let info = $state<AppInfo>()
   void window.whylight.app.info().then((value) => (info = value))
+
+  async function chooseLibraryFolder(): Promise<void> {
+    const libraryFolder = await window.whylight.app.chooseFolder('Where should PDFs live?')
+    if (libraryFolder) await settings.update({ libraryFolder })
+  }
 </script>
 
-<div class="page">
-  <header class="page-header"><h1>Settings</h1></header>
-  <label>
-    Theme
-    <select
-      value={settings.value.theme}
-      onchange={(event) => settings.update({ theme: event.currentTarget.value as Theme })}
-    >
-      {#each themes as { value, label } (value)}<option {value}>{label}</option>{/each}
-    </select>
-  </label>
-  {#if info}
-    <p class="muted">Whylight {info.version} · Library folder: {info.libraryFolder}</p>
-  {/if}
+<div class="view">
+  <header class="view-header"><h1>Settings</h1></header>
+  <section>
+    <h2>Appearance</h2>
+    <label class="field">
+      <span>Theme</span>
+      <select
+        value={settings.value.theme}
+        onchange={(event) => settings.update({ theme: event.currentTarget.value as Theme })}
+      >
+        {#each themes as { value, label } (value)}<option {value}>{label}</option>{/each}
+      </select>
+    </label>
+    <label class="check">
+      <input
+        type="checkbox"
+        checked={settings.value.darkPages}
+        onchange={(event) => settings.update({ darkPages: event.currentTarget.checked })}
+      />
+      Darken PDF pages in the dark theme
+    </label>
+  </section>
+
+  <section>
+    <h2>Library folder</h2>
+    <p class="muted">
+      Your copies of the PDFs live here. Changing it doesn't move files: copy the old folder's
+      content yourself first.
+    </p>
+    <div class="field">
+      <span>Folder</span>
+      <span>{settings.value.libraryFolder ?? info?.libraryFolder}</span>
+      <button class="button" onclick={() => void chooseLibraryFolder()}>Change</button>
+    </div>
+  </section>
+
+  <BackupSettings {info} />
+
+  {#if info}<p class="muted">Whylight {info.version} � Database in {info.dataFolder}</p>{/if}
 </div>
 
 <style>
-  label {
+  .view {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    gap: 32px;
+    max-width: 820px;
+  }
+  .view-header {
+    margin-bottom: 0;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
     gap: 12px;
-    margin-bottom: 20px;
+  }
+  .field {
+    display: grid;
+    grid-template-columns: 130px auto auto;
+    align-items: center;
+    justify-content: start;
+    gap: 12px;
+  }
+  .check {
+    display: flex;
+    gap: 8px;
   }
 </style>

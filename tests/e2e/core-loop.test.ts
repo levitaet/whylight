@@ -1,0 +1,120 @@
+import { expect, type Page } from '@playwright/test'
+import { existsSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { chooseFiles, importPapers, selectText, test } from './app'
+
+const fixture = (name: string): string => resolve('tests/fixtures', name)
+const QUOTE = 'Readers mark far more than they later use.'
+
+const card = (page: Page, text: string): ReturnType<Page['locator']> =>
+  page.getByRole('complementary', { name: 'Highlights' }).locator('article', { hasText: text })
+
+async function highlightWithReason(
+  page: Page,
+  text: string,
+  key: string,
+  reason: string
+): Promise<void> {
+  await selectText(page, text)
+  await expect(page.getByRole('dialog', { name: 'New highlight' })).toBeVisible()
+  await page.keyboard.press(key)
+  const editor = page.getByRole('dialog', { name: 'Edit highlight' })
+  await expect(editor.getByLabel('Reason')).toBeFocused()
+  await page.keyboard.type(reason)
+  await page.keyboard.press('Enter')
+  await expect(editor).toBeHidden()
+}
+
+test('import, highlight with a reason, undo, and find it all again after a restart', async ({
+  launch
+}) => {
+  const first = await launch()
+  const { page } = first
+  await importPapers(first, fixture('lanterns-v1.pdf'))
+  await page.getByRole('cell', { name: 'lanterns-v1' }).dblclick()
+
+  await highlightWithReason(page, QUOTE, '1', 'Opening claim')
+  await expect(card(page, QUOTE)).toContainText('Key claim')
+  await expect(card(page, QUOTE).getByLabel('Reason')).toHaveValue('Opening claim')
+  await expect(page.locator('.mark')).toHaveCount(1)
+
+  // The drawn mark covers the selected words.
+  const mark = (await page.locator('.mark').boundingBox())!
+  const words = (await page.locator('.textLayer span', { hasText: QUOTE }).boundingBox())!
+  expect(Math.abs(mark.x - words.x)).toBeLessThan(4)
+  expect(Math.abs(mark.y - words.y)).toBeLessThan(6)
+
+  // Undo takes back the reason, then the highlight. Redo brings both back.
+  await page.keyboard.press('Control+z')
+  await expect(card(page, QUOTE).getByLabel('Reason')).toHaveValue('')
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('.mark')).toHaveCount(0)
+  await page.keyboard.press('Control+y')
+  await page.keyboard.press('Control+y')
+  await expect(card(page, QUOTE).getByLabel('Reason')).toHaveValue('Opening claim')
+  await first.app.close()
+
+  // Closing made an automatic backup.
+  const backups = readdirSync(join(first.folder, 'library', 'Backups'))
+  expect(backups.filter((name) => name.endsWith('.whylight'))).toHaveLength(1)
+
+  const second = await launch(first.folder)
+  await second.page.getByRole('cell', { name: 'lanterns-v1' }).dblclick()
+  await expect(card(second.page, QUOTE)).toBeVisible()
+  await second.page.keyboard.press('Control+z')
+  await expect(card(second.page, QUOTE).getByLabel('Reason')).toHaveValue('')
+  await second.app.close()
+})
+
+test('clicking a highlight opens its reason, and deleted highlights come back from the trash', async ({
+  launch
+}) => {
+  const running = await launch()
+  const { app, page } = running
+  await importPapers(running, fixture('lanterns-v1.pdf'))
+  await page.getByRole('cell', { name: 'lanterns-v1' }).dblclick()
+  await highlightWithReason(page, QUOTE, '6', 'Is that still true?')
+
+  const mark = (await page.locator('.mark').boundingBox())!
+  await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2)
+  const editor = page.getByRole('dialog', { name: 'Edit highlight' })
+  await expect(editor.getByLabel('Reason')).toHaveValue('Is that still true?')
+  await editor.getByRole('button', { name: 'Delete highlight' }).click()
+  await expect(page.locator('.mark')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Trash' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: QUOTE })).toBeVisible()
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByText('The trash is empty')).toBeVisible()
+  await app.close()
+})
+
+test('restores a backup on an empty library and reattaches a new version', async ({ launch }) => {
+  const source = await launch()
+  await importPapers(source, fixture('lanterns-v1.pdf'))
+  await source.page.getByRole('cell', { name: 'lanterns-v1' }).dblclick()
+  await highlightWithReason(source.page, QUOTE, '1', 'Opening claim')
+  await source.app.close()
+  const folder = join(source.folder, 'library', 'Backups')
+  const [backup] = readdirSync(folder).filter((name) => name.endsWith('.whylight'))
+
+  const target = await launch()
+  const { app, page } = target
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await chooseFiles(app, join(folder, backup))
+  await page.getByRole('button', { name: 'Restore a backup…' }).click()
+  await expect(page.getByRole('dialog')).toContainText('PDF needed')
+  await page.getByRole('button', { name: 'Replace library' }).click()
+  await expect(page.getByText('Library restored.')).toBeVisible()
+  expect(existsSync(join(target.folder, 'data', 'Safety backups'))).toBe(true)
+
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
+  await expect(page.getByText('PDF needed')).toBeVisible()
+  await importPapers(target, fixture('lanterns-v2.pdf'))
+  await expect(page.getByText('1 of 1 highlight placed')).toBeVisible()
+  await page.getByRole('cell', { name: 'lanterns-v2' }).dblclick()
+  await expect(card(page, 'Readers mark far more')).toContainText('Found in a new place')
+  await expect(page.locator('.mark')).not.toHaveCount(0)
+  await app.close()
+})

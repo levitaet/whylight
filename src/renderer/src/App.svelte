@@ -1,15 +1,27 @@
 <script lang="ts">
   import EmptyState from './components/EmptyState.svelte'
+  import ImportStatus from './components/ImportStatus.svelte'
   import Sidebar from './components/Sidebar.svelte'
   import Toasts from './components/Toasts.svelte'
   import { history } from './stores/history.svelte'
+  import { importer } from './stores/importer.svelte'
+  import { kinds } from './stores/kinds.svelte'
   import { navigation } from './stores/navigation.svelte'
   import { settings } from './stores/settings.svelte'
   import { shortcuts } from './stores/shortcuts.svelte'
+  import { toasts } from './stores/toasts.svelte'
+  import LibraryView from './views/LibraryView.svelte'
+  import ReaderView from './views/ReaderView.svelte'
   import SettingsView from './views/SettingsView.svelte'
+  import TrashView from './views/TrashView.svelte'
 
-  void history.connect()
-  void settings.connect()
+  importer.connect()
+  Promise.all([history.connect(), settings.connect(), kinds.connect()]).catch((error) =>
+    toasts.error(error)
+  )
+
+  const route = $derived(navigation.route)
+  let isDropping = $state(false)
 
   $effect(() => {
     document.documentElement.dataset.theme = settings.theme
@@ -24,20 +36,52 @@
       { keys: 'Alt+Right', label: 'Forward', group: 'Everywhere', run: () => navigation.forward() }
     ])
   )
+
+  const carriesFiles = (event: DragEvent): boolean =>
+    event.dataTransfer?.types.includes('Files') ?? false
+
+  function ondragover(event: DragEvent): void {
+    if (!carriesFiles(event)) return
+    event.preventDefault()
+    isDropping = true
+  }
+
+  function ondrop(event: DragEvent): void {
+    if (!carriesFiles(event)) return
+    event.preventDefault()
+    isDropping = false
+    if (event.dataTransfer) void importer.importDropped(event.dataTransfer.files)
+  }
+
+  function ondragleave(event: DragEvent): void {
+    // Only when the pointer leaves the window, not when it crosses elements.
+    if (!event.relatedTarget) isDropping = false
+  }
 </script>
 
-<svelte:window onkeydown={(event) => shortcuts.handle(event)} />
+<svelte:window onkeydown={(event) => shortcuts.handle(event)} {ondragover} {ondragleave} {ondrop} />
 
 <div class="app">
-  <Sidebar />
+  <!-- Reading comes first: the reader has the window to itself. -->
+  {#if route.name !== 'reader'}<Sidebar />{/if}
   <main>
-    {#if navigation.route.name === 'settings'}
+    {#if route.name === 'library'}
+      <LibraryView />
+    {:else if route.name === 'reader'}
+      {#key route}
+        <ReaderView paperId={route.paperId} highlightId={route.highlightId} page={route.page} />
+      {/key}
+    {:else if route.name === 'trash'}
+      <TrashView />
+    {:else if route.name === 'settings'}
       <SettingsView />
     {:else}
       <EmptyState title="Nothing here yet" />
     {/if}
   </main>
 </div>
+{#if isDropping}<div class="drop">Drop to add to your library</div>{/if}
+<ImportStatus />
 <Toasts />
 
 <style>
@@ -48,5 +92,17 @@
   main {
     flex: 1;
     min-width: 0;
+  }
+  .drop {
+    position: fixed;
+    inset: 12px;
+    display: grid;
+    place-items: center;
+    border: 3px dashed var(--accent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--accent-soft) 85%, transparent);
+    font: 600 24px/1.3 var(--font-reading);
+    pointer-events: none;
+    z-index: 80;
   }
 </style>
