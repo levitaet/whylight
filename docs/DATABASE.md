@@ -5,11 +5,11 @@ migrations in `src/main/db/migrations/`.
 
 ## Three groups of tables
 
-| Group | Tables | Written by | Undoable | In backups |
-| --- | --- | --- | --- | --- |
-| **User data** | papers, highlights, notes, tags and everything else you create | Commands only | Yes | Yes |
-| **App state** | `settings`, `sittings`, `reading_positions`, `jobs` | Small stores | No | `settings`, `sittings` and `reading_positions` |
-| **Derived** | `page_texts`, `search_docs`, the FTS5 indexes | Import and SQL triggers | No, rebuilt | No |
+| Group         | Tables                                                         | Written by              | Undoable    | In backups                                     |
+| ------------- | -------------------------------------------------------------- | ----------------------- | ----------- | ---------------------------------------------- |
+| **User data** | papers, highlights, notes, tags and everything else you create | Commands only           | Yes         | Yes                                            |
+| **App state** | `settings`, `sittings`, `reading_positions`, `jobs`            | Small stores            | No          | `settings`, `sittings` and `reading_positions` |
+| **Derived**   | `page_texts`, `search_docs`, the FTS5 indexes                  | Import and SQL triggers | No, rebuilt | No                                             |
 
 App state is separate on purpose: Ctrl+Z should take back a deleted highlight, not a scroll position.
 
@@ -77,7 +77,7 @@ erDiagram
   }
 ```
 
-A paper is a *work*. It can hold several files (arXiv v1, the journal version), and notes belong to
+A paper is a _work_. It can hold several files (arXiv v1, the journal version), and notes belong to
 the work, not to one PDF.
 
 ## Highlights and notes
@@ -177,4 +177,4 @@ the log by entity, which gives each item its history.
 - `page_texts` holds the text of each PDF page, indexed by `page_texts_fts`.
 - `search_docs` holds what you wrote or would look up (titles, authors, highlights, reasons, notes,
   handwriting), indexed by `search_docs_fts`. SQL triggers keep it in step, including on undo.
-- Both use `unicode61 remove_diacritics 2`, so `analisis` finds *análisis*.
+- Both use `unicode61 remove_diacritics 2`, so `analisis` finds _análisis_.

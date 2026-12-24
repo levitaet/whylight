@@ -1,35 +1,39 @@
-# whylight
-Local-first PDF reader and research library where every highlight keeps its reason.
+# Whylight
 
-An Electron application with Svelte and TypeScript
+[![CI](https://github.com/levitaet/whylight/actions/workflows/ci.yml/badge.svg)](https://github.com/levitaet/whylight/actions/workflows/ci.yml)
 
-## Recommended IDE Setup
+A local-first PDF reader and research library for Windows, where every highlight keeps its reason.
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode)
+- **Reasons first.** Select a passage, say what kind it is, and write why it mattered.
+- **Nothing is lost.** Every change can be undone, even after a restart.
+- **Yours.** One local database, no account, no cloud. Backups are small, documented files.
 
-## Project Setup
+**Status:** in development. There is no release yet.
 
-### Install
+## Run it
 
-```bash
-$ npm install
-```
-
-### Development
+You need Node 24 or newer.
 
 ```bash
-$ npm run dev
+npm install
+npm run dev
 ```
 
-### Build
+| Command             | What it does                                     |
+| ------------------- | ------------------------------------------------ |
+| `npm test`          | Unit tests                                       |
+| `npm run test:e2e`  | Drives the built app (run `npm run build` first) |
+| `npm run typecheck` | TypeScript and Svelte checks                     |
+| `npm run lint`      | ESLint                                           |
+| `npm run build:win` | Windows installer in `dist/`                     |
 
-```bash
-# For windows
-$ npm run build:win
+## Documentation
 
-# For macOS
-$ npm run build:mac
+- [Architecture](docs/ARCHITECTURE.md), [database model](docs/DATABASE.md) and [app flow](docs/APP-FLOW.md)
+- [Decisions](docs/decisions/README.md)
+- [Development plan](docs/development-plan.md) and [backlog](docs/BACKLOG.md)
+- [Contributing](CONTRIBUTING.md)
 
-# For Linux
-$ npm run build:linux
-```
+## License
+
+[MIT](LICENSE)

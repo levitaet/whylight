@@ -4,3 +4,14 @@ pnpm-lock.yaml
 LICENSE.md
 tsconfig.json
 tsconfig.*.json
+docs/BACKLOG.md
+docs/development-plan.md
+docs/board.json
+package-lock.json
+.agent
+.claude
+.codex
+AGENTS.md
+CLAUDE.md
+playwright-report
+test-results

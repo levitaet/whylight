@@ -7,7 +7,7 @@ of this may be me not knowing Zotero well, but the overall feel matters on its o
 
 **Where Zotero fails me**
 
-- There's no mode where it becomes *just a reader*. The library, item panes and tabs stay around the
+- There's no mode where it becomes _just a reader_. The library, item panes and tabs stay around the
   PDF, so reading feels like working inside a reference manager.
 - It's clunky to use on a normal day, even when the features I want exist somewhere.
 
@@ -27,21 +27,21 @@ the three selectors from the architecture rules.
 
 **How the selectors are computed**
 
-- *Text position:* the page text is the text items joined in order, with `\n` after items that end a
+- _Text position:_ the page text is the text items joined in order, with `\n` after items that end a
   line. pdf.js creates exactly one span per text item, so a DOM boundary (text node + offset) maps to
   `itemStart[i] + offset`. Selections across pages become one selector per page.
-- *Text quote:* `exact` plus 32 characters of `prefix` and `suffix` from the page text.
-- *Geometry:* rects in PDF user space (points, origin bottom-left), so they survive zoom changes.
+- _Text quote:_ `exact` plus 32 characters of `prefix` and `suffix` from the page text.
+- _Geometry:_ rects in PDF user space (points, origin bottom-left), so they survive zoom changes.
 
 **Results on the synthetic two-column fixture** (`tests/fixtures/two-column-sample.pdf`)
 
-| Case | Offsets match the browser selection | Rects |
-| --- | --- | --- |
-| Within one line | yes | 1 |
-| Across 4 lines in a column | yes | 4, one per line |
-| Across columns (end of left → top of right) | yes | 4 |
-| Across pages | yes | 1 + 1 |
-| Re-render at 200% from stored PDF rects | all 11 boxes land on the right lines | |
+| Case                                        | Offsets match the browser selection  | Rects           |
+| ------------------------------------------- | ------------------------------------ | --------------- |
+| Within one line                             | yes                                  | 1               |
+| Across 4 lines in a column                  | yes                                  | 4, one per line |
+| Across columns (end of left → top of right) | yes                                  | 4               |
+| Across pages                                | yes                                  | 1 + 1           |
+| Re-render at 200% from stored PDF rects     | all 11 boxes land on the right lines |                 |
 
 **Pitfalls found and fixed**
 
@@ -72,7 +72,7 @@ scanned paper (expect no text layer → geometry-only highlights), and the packa
 - Renderer-only libraries (pdfjs-dist) belong in `devDependencies`: Vite bundles them, and as a
   runtime dependency pdf.js pulled in `@napi-rs/canvas` (a Skia binary) for nothing.
 
-**For TASK-04:** `app.getPath('userData')` is *Roaming* AppData. Rule 7 says the live DB must
+**For TASK-04:** `app.getPath('userData')` is _Roaming_ AppData. Rule 7 says the live DB must
 never sit in a synced folder, and Roaming can sync on managed machines. Prefer
 `app.getPath('sessionData')` or `%LOCALAPPDATA%\Whylight` for the live DB, and record the choice in
 `docs/decisions/`.

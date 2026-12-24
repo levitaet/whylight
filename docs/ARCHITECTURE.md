@@ -24,19 +24,19 @@ flowchart LR
   Stores --> API --> IPC
 ```
 
-| Folder | Responsibility |
-| --- | --- |
-| `src/shared` | Entity types, the API contract, and pure logic both sides need |
-| `src/main/db` | Connection, migrations, row encoding, read queries |
-| `src/main/commands` | Every user-data write, the undo log |
-| `src/main/library` | Import, file storage, relinking |
-| `src/main/pdf` | Text extraction in a worker thread |
-| `src/main/metadata` | Source adapters and merge rules |
-| `src/main/backup` | Export, restore, merge |
-| `src/main/jobs` | Persistent background queue |
-| `src/main/ipc` | Maps the API contract to the code above |
-| `src/preload` | Exposes `window.whylight`, nothing else |
-| `src/renderer` | Svelte UI and the pdf.js reader |
+| Folder              | Responsibility                                                 |
+| ------------------- | -------------------------------------------------------------- |
+| `src/shared`        | Entity types, the API contract, and pure logic both sides need |
+| `src/main/db`       | Connection, migrations, row encoding, read queries             |
+| `src/main/commands` | Every user-data write, the undo log                            |
+| `src/main/library`  | Import, file storage, relinking                                |
+| `src/main/pdf`      | Text extraction in a worker thread                             |
+| `src/main/metadata` | Source adapters and merge rules                                |
+| `src/main/backup`   | Export, restore, merge                                         |
+| `src/main/jobs`     | Persistent background queue                                    |
+| `src/main/ipc`      | Maps the API contract to the code above                        |
+| `src/preload`       | Exposes `window.whylight`, nothing else                        |
+| `src/renderer`      | Svelte UI and the pdf.js reader                                |
 
 `src/main/index.ts` is the composition root: the only place that creates services and passes them their
 dependencies. Everything else receives what it needs, so tests can use an in-memory database and fakes.

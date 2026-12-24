@@ -1,6 +1,6 @@
 # 0003: The live database is in Local AppData, PDFs in Documents
 
-**Context.** SQLite files corrupt in synced folders. `app.getPath('userData')` is *Roaming* AppData, which
+**Context.** SQLite files corrupt in synced folders. `app.getPath('userData')` is _Roaming_ AppData, which
 managed machines can sync. PDFs, on the other hand, should be visible and easy to back up.
 
 **Decision.** `library.db` lives in `%LOCALAPPDATA%\Whylight`. PDFs live in `Documents\Whylight\Papers`
