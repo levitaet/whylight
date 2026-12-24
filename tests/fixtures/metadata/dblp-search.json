@@ -1,0 +1,44 @@
+{
+  "result": {
+    "hits": {
+      "@total": "1",
+      "hit": [
+        {
+          "@score": "9",
+          "info": {
+            "authors": {
+              "author": [
+                {
+                  "@pid": "34/7659",
+                  "text": "Kaiming He"
+                },
+                {
+                  "@pid": "17/6004-1",
+                  "text": "Xiangyu Zhang 0005"
+                },
+                {
+                  "@pid": "147/3357",
+                  "text": "Shaoqing Ren"
+                },
+                {
+                  "@pid": "68/4942",
+                  "text": "Jian Sun 0001"
+                }
+              ]
+            },
+            "title": "Deep Residual Learning for Image Recognition.",
+            "venue": "CVPR",
+            "pages": "770-778",
+            "year": "2016",
+            "type": "Conference and Workshop Papers",
+            "access": "closed",
+            "key": "conf/cvpr/HeZRS16",
+            "doi": "10.1109/CVPR.2016.90",
+            "ee": "https://doi.org/10.1109/CVPR.2016.90",
+            "url": "https://dblp.org/rec/conf/cvpr/HeZRS16"
+          }
+        }
+      ]
+    }
+  }
+}

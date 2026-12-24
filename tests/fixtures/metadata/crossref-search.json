@@ -1,0 +1,428 @@
+{
+  "status": "ok",
+  "message-type": "work-list",
+  "message-version": "1.0.0",
+  "message": {
+    "facets": {},
+    "total-results": 4807041,
+    "items": [
+      {
+        "reference-count": 94,
+        "publisher": "MDPI AG",
+        "issue": "18",
+        "short-container-title": [
+          "Applied Sciences"
+        ],
+        "abstract": "<jats:p>Deep Residual Networks have recently been shown to significantly improve the performance of neural networks trained on ImageNet, with results beating all previous methods on this dataset by large margins in the image classification task. However, the meaning of these impressive numbers and their implications for future research are not fully understood yet. In this survey, we will try to explain what Deep Residual Networks are, how they achieve their excellent results, and why their successful implementation in practice represents a significant advance over existing techniques. We also discuss some open questions related to residual learning as well as possible applications of Deep Residual Networks beyond ImageNet. Finally, we discuss some issues that still need to be resolved before deep residual learning can be applied on more complex problems.</jats:p>",
+        "DOI": "10.3390/app12188972",
+        "type": "journal-article",
+        "created": {
+          "date-parts": [
+            [
+              2022,
+              9,
+              7
+            ]
+          ],
+          "date-time": "2022-09-07T20:52:03Z",
+          "timestamp": 1662583923000
+        },
+        "page": "8972",
+        "update-policy": "https://doi.org/10.3390/mdpi_crossmark_policy",
+        "source": "Crossref",
+        "is-referenced-by-count": 1090,
+        "title": [
+          "Deep Residual Learning for Image Recognition: A Survey"
+        ],
+        "prefix": "10.3390",
+        "volume": "12",
+        "author": [
+          {
+            "given": "Muhammad",
+            "family": "Shafiq",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "Cyberspace Institute of Advanced Technology, Guangzhou University, Guangzhou 510006, China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0001-7546-852X",
+            "authenticated-orcid": false,
+            "given": "Zhaoquan",
+            "family": "Gu",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Department of New Networks, Peng Cheng Laboratory, Shenzhen 518055, China"
+              },
+              {
+                "name": "Department of Computer Science and Technology, Harbin Institute of Technology, Shenzhen 518055, China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "member": "1968",
+        "published-online": {
+          "date-parts": [
+            [
+              2022,
+              9,
+              7
+            ]
+          ]
+        },
+        "container-title": [
+          "Applied Sciences"
+        ],
+        "language": "en",
+        "score": 31.686256,
+        "resource": {
+          "primary": {
+            "URL": "https://www.mdpi.com/2076-3417/12/18/8972"
+          }
+        },
+        "issued": {
+          "date-parts": [
+            [
+              2022,
+              9,
+              7
+            ]
+          ]
+        },
+        "references-count": 94,
+        "journal-issue": {
+          "issue": "18",
+          "published-online": {
+            "date-parts": [
+              [
+                2022,
+                9
+              ]
+            ]
+          }
+        },
+        "alternative-id": [
+          "app12188972"
+        ],
+        "URL": "https://doi.org/10.3390/app12188972",
+        "ISSN": [
+          "2076-3417"
+        ],
+        "issn-type": [
+          {
+            "value": "2076-3417",
+            "type": "electronic"
+          }
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2022,
+              9,
+              7
+            ]
+          ]
+        }
+      },
+      {
+        "posted": {
+          "date-parts": [
+            [
+              2024,
+              1,
+              31
+            ]
+          ]
+        },
+        "reference-count": 0,
+        "publisher": "Wiley",
+        "abstract": "<jats:p>1 Insects recognition is crucial for taxonomy. It helps researchers to\nprocess tremendous and various ecology data. Most studies focus on\nfine-tuning the deep learning network or altering the algorithm to\nenhance the identification accuracy, and some useful tools have been\ngenerated with these methods. 2 This study focuses on the influence of\nimage data on the recognition model. The data set source of the existing\nautomated identification tools is relatively single, and the\ncompetition-based data set was released only focus on evaluating the\nmodel at present. For the first time, this article integrates butterfly\nimage data sets from multiple sources, covered illustrated books, and\nbutterfly popular science websites. The image types include standard\nspecimen images, illustrated book scan images and camera shots. In\naddition, these images concluded not only fixed poses, but also various\nother images of butterflies in natural poses. The size of these images\nis also various. Testing data set is new data that is not belongs to the\ntraining set, which also verifies the generalizability of the model,\nindicating that in practical applications, this model can identify new\nimages. 3 We designed different data sets using the ResNet18 network to\ntrain a classifier, which achieves a validation accuracy of 86 % in the\nend of analyze. By adjusting the data sets, the accuracy changes as\nwell. This study provides a method to recognize hundreds of butterfly\nspecies and analyzes the testing progress from the point of view of\ndata. 4 It is the first to combine butterflies from multiple countries\nin the world to a single data set, with a recognition accuracy that\noutperforms previous experiments, to the best of our knowledge. We\nfurther analyze the testing results of butterfly recognition at the\nfamily and genus level.</jats:p>",
+        "DOI": "10.22541/au.170666177.72403547/v1",
+        "type": "posted-content",
+        "created": {
+          "date-parts": [
+            [
+              2024,
+              1,
+              30
+            ]
+          ],
+          "date-time": "2024-01-30T19:42:55Z",
+          "timestamp": 1706643775000
+        },
+        "source": "Crossref",
+        "is-referenced-by-count": 1,
+        "title": [
+          "Multiple butterflies recognition based on deep residual learning and image analyze"
+        ],
+        "prefix": "10.22541",
+        "author": [
+          {
+            "ORCID": "https://orcid.org/0000-0001-9619-3721",
+            "authenticated-orcid": false,
+            "given": "Tianyu",
+            "family": "Xi",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "University of the Chinese Academy of Sciences"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Jiangning",
+            "family": "Wang",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Institute of Zoology, Chinese Academy of Sciences"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Yan",
+            "family": "Han",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Institute of Zoology Chinese Academy of Sciences"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-4979-7618",
+            "authenticated-orcid": false,
+            "given": "Congtian",
+            "family": "Lin",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Institute of Zoology Chinese Academy of Sciences"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Liqiang",
+            "family": "Ji",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Institute of Zoology, Chinese Academy of Sciences"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "member": "311",
+        "score": 31.664062,
+        "resource": {
+          "primary": {
+            "URL": "https://www.authorea.com/doi/full/10.22541/au.170666177.72403547/v1"
+          }
+        },
+        "issued": {
+          "date-parts": [
+            [
+              2024,
+              1,
+              31
+            ]
+          ]
+        },
+        "references-count": 0,
+        "URL": "https://doi.org/10.22541/au.170666177.72403547/v1",
+        "published": {
+          "date-parts": [
+            [
+              2024,
+              1,
+              31
+            ]
+          ]
+        },
+        "subtype": "preprint"
+      },
+      {
+        "reference-count": 49,
+        "publisher": "IEEE",
+        "published-print": {
+          "date-parts": [
+            [
+              2016,
+              6
+            ]
+          ]
+        },
+        "DOI": "10.1109/cvpr.2016.90",
+        "type": "proceedings-article",
+        "created": {
+          "date-parts": [
+            [
+              2016,
+              12,
+              12
+            ]
+          ],
+          "date-time": "2016-12-12T20:38:49Z",
+          "timestamp": 1481575129000
+        },
+        "page": "770-778",
+        "source": "Crossref",
+        "is-referenced-by-count": 184980,
+        "title": [
+          "Deep Residual Learning for Image Recognition"
+        ],
+        "prefix": "10.1109",
+        "author": [
+          {
+            "given": "Kaiming",
+            "family": "He",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Xiangyu",
+            "family": "Zhang",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Shaoqing",
+            "family": "Ren",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Jian",
+            "family": "Sun",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "member": "263",
+        "event": {
+          "name": "2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)",
+          "location": "Las Vegas, NV, USA",
+          "start": {
+            "date-parts": [
+              [
+                2016,
+                6,
+                27
+              ]
+            ]
+          },
+          "end": {
+            "date-parts": [
+              [
+                2016,
+                6,
+                30
+              ]
+            ]
+          }
+        },
+        "container-title": [
+          "2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)"
+        ],
+        "score": 31.612288,
+        "resource": {
+          "primary": {
+            "URL": "http://ieeexplore.ieee.org/document/7780459/"
+          }
+        },
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              6
+            ]
+          ]
+        },
+        "references-count": 49,
+        "URL": "https://doi.org/10.1109/cvpr.2016.90",
+        "published": {
+          "date-parts": [
+            [
+              2016,
+              6
+            ]
+          ]
+        }
+      }
+    ],
+    "items-per-page": 3,
+    "query": {
+      "start-index": 0,
+      "search-terms": null
+    }
+  }
+}
