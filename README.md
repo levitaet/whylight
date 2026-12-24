@@ -30,7 +30,7 @@ npm run dev
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md), [database model](docs/DATABASE.md) and [app flow](docs/APP-FLOW.md)
-- [Decisions](docs/decisions/README.md)
+- [Decisions](docs/decisions/README.md) and [backup format](docs/BACKUP-FORMAT.md)
 - [Development plan](docs/development-plan.md) and [backlog](docs/BACKLOG.md)
 - [Contributing](CONTRIBUTING.md)
 

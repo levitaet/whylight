@@ -4,7 +4,17 @@ import eslintConfigPrettier from '@electron-toolkit/eslint-config-prettier'
 import eslintPluginSvelte from 'eslint-plugin-svelte'
 
 export default defineConfig(
-  { ignores: ['**/node_modules', '**/dist', '**/out', 'electron.vite.config.ts.*'] },
+  {
+    ignores: [
+      '**/node_modules',
+      '**/dist',
+      '**/out',
+      'electron.vite.config.ts.*',
+      '.agent',
+      '.claude',
+      '.codex'
+    ]
+  },
   tseslint.configs.recommended,
   eslintPluginSvelte.configs['flat/recommended'],
   {
