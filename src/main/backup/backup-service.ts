@@ -11,6 +11,7 @@ import {
 import type { PdfBackupMode } from '../../shared/settings'
 import type { LibraryFolder } from '../library/library-folder'
 import { packArchive, unpackArchive, type Archive } from './archive'
+import { fileTimestamp } from './file-timestamp'
 import { copyLibrary, loadArchive } from './load-archive'
 import { copyPdfsIn, copyPdfsOut, countUnavailable, selectPdfs } from './pdf-copies'
 
@@ -79,12 +80,6 @@ export class BackupService {
       incoming.close()
     }
   }
-}
-
-/** Local time, in a form Windows allows in file names: 2026-12-24 20.15.00. */
-function fileTimestamp(date = new Date()): string {
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-  return local.toISOString().slice(0, 19).replace('T', ' ').replaceAll(':', '.')
 }
 
 function freePath(folder: string, name: string): string {

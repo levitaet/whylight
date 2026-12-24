@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import {
   COMMAND_CHANNEL,
   eventChannel,
@@ -30,6 +30,7 @@ const services = Object.fromEntries(
 const api: WhylightApi = {
   ...services,
   run: ((name, input) => invoke(COMMAND_CHANNEL, name, input)) as WhylightApi['run'],
+  pathForFile: (file) => webUtils.getPathForFile(file),
   on(event, listener) {
     const channel = eventChannel(event)
     const forward = (_event: IpcRendererEvent, payload: unknown): void => listener(payload as never)
