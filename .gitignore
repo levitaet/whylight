@@ -22,3 +22,5 @@ docs/board.json
 
 # Small synthetic or open-access test PDFs are allowed
 !tests/fixtures/*.pdf
+playwright-report/
+test-results/
