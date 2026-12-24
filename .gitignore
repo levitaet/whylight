@@ -11,3 +11,14 @@ release/
 *.whylight
 .env
 .vscode/
+# Coding-agent files (local only)
+AGENTS.md
+CLAUDE.md
+.agent/
+.codex/
+.claude/
+# Raw Trello export: contains card e-mail addresses and member data. Use docs/BACKLOG.md.
+docs/board.json
+
+# Small synthetic or open-access test PDFs are allowed
+!tests/fixtures/*.pdf
