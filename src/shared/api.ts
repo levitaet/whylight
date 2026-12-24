@@ -1,6 +1,9 @@
 import type { CommandInput, CommandName, CommandResult } from './commands'
-import type { UserTable } from './entities'
+import type { BackupResult, RestorePreview, RestoreResult } from './backup'
+import type { Highlight, HighlightKind, UserTable } from './entities'
+import type { AttachSummary, ImportOutcome, ImportProgress } from './import'
 import type { Settings } from './settings'
+import type { HistoryEntry, PaperDetail, PaperSummary, ReadingPosition, TrashItem } from './views'
 
 export interface UndoState {
   /** Label of the next change to undo or redo, or null when there is none. */
@@ -17,17 +20,50 @@ export interface AppInfo {
   version: string
   dataFolder: string
   libraryFolder: string
+  backupFolder: string
 }
 
 /** Reads and services, grouped by domain. Writes go through `run`. */
 export interface WhylightServices {
   app: {
     info(): Promise<AppInfo>
+    /** Asks for a folder. Null when the user cancels. */
+    chooseFolder(title: string): Promise<string | null>
+  }
+  library: {
+    list(): Promise<PaperSummary[]>
+    get(paperId: string): Promise<PaperDetail>
+    /** Asks for PDFs. Empty when the user cancels. */
+    choosePdfs(): Promise<string[]>
+    importFiles(paths: string[]): Promise<ImportOutcome[]>
+    importSeparately(path: string): Promise<string>
+    attachTo(paperId: string, path: string): Promise<AttachSummary>
+    switchFile(fileId: string): Promise<AttachSummary>
+    readPdf(fileId: string): Promise<Uint8Array>
+    showInFolder(fileId: string): Promise<void>
+  }
+  highlights: {
+    list(paperId: string): Promise<Highlight[]>
+    kinds(): Promise<HighlightKind[]>
+  }
+  reading: {
+    position(fileId: string): Promise<ReadingPosition | null>
+    savePosition(fileId: string, position: ReadingPosition): Promise<void>
+  }
+  trash: {
+    list(): Promise<TrashItem[]>
+  }
+  backup: {
+    create(): Promise<BackupResult>
+    /** Asks for a backup file and previews it. Null when the user cancels. */
+    choose(): Promise<RestorePreview | null>
+    restore(path: string): Promise<RestoreResult>
   }
   history: {
     undo(): Promise<string | null>
     redo(): Promise<string | null>
     state(): Promise<UndoState>
+    ofItem(table: UserTable, id: string): Promise<HistoryEntry[]>
   }
   settings: {
     get(): Promise<Settings>
@@ -39,11 +75,14 @@ export interface WhylightServices {
 export interface WhylightEvents {
   dataChanged: DataChange
   settingsChanged: Settings
+  importProgress: ImportProgress
 }
 
 export interface WhylightApi extends WhylightServices {
   /** Runs an undoable command. */
   run<N extends CommandName>(name: N, input: CommandInput<N>): Promise<CommandResult<N>>
+  /** Where a dropped file is on disk. */
+  pathForFile(file: File): string
   on<E extends keyof WhylightEvents>(
     event: E,
     listener: (payload: WhylightEvents[E]) => void
@@ -56,8 +95,23 @@ type MethodNames = {
 
 /** Runtime list of the methods above. The type makes a missing or extra name a compile error. */
 export const SERVICE_METHODS: MethodNames = {
-  app: { info: true },
-  history: { undo: true, redo: true, state: true },
+  app: { info: true, chooseFolder: true },
+  library: {
+    list: true,
+    get: true,
+    choosePdfs: true,
+    importFiles: true,
+    importSeparately: true,
+    attachTo: true,
+    switchFile: true,
+    readPdf: true,
+    showInFolder: true
+  },
+  highlights: { list: true, kinds: true },
+  reading: { position: true, savePosition: true },
+  trash: { list: true },
+  backup: { create: true, choose: true, restore: true },
+  history: { undo: true, redo: true, state: true, ofItem: true },
   settings: { get: true, update: true }
 }
 

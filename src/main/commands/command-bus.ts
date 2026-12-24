@@ -1,6 +1,7 @@
 import type { Database } from 'better-sqlite3'
 import type { DataChange, UndoState } from '../../shared/api'
 import type { UserTable } from '../../shared/entities'
+import { USER_TABLES } from '../db/tables'
 import { readOnly, type Command } from './command'
 import { replayChanges, revertChanges, RowWriter, type RowChange } from './row-writer'
 
@@ -51,6 +52,11 @@ export class CommandBus {
     return { undo: this.nextUndo()?.label ?? null, redo: this.nextRedo()?.label ?? null }
   }
 
+  /** Tells listeners that everything may have changed, for example after a restore. */
+  announceReplacement(): void {
+    this.announce([...USER_TABLES])
+  }
+
   private step(
     operation: LoggedOperation | undefined,
     state: 'applied' | 'undone',
@@ -99,7 +105,10 @@ export class CommandBus {
   }
 
   private notify(changes: readonly RowChange[]): void {
-    const tables: UserTable[] = [...new Set(changes.map(({ table }) => table))]
+    this.announce([...new Set(changes.map(({ table }) => table))])
+  }
+
+  private announce(tables: UserTable[]): void {
     const change: DataChange = { tables, undoState: this.undoState() }
     for (const listener of this.listeners) listener(change)
   }

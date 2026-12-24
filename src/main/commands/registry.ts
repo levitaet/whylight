@@ -7,6 +7,7 @@ import {
   removeHighlights,
   updateHighlight
 } from './highlight-commands'
+import { restoreFromTrash, restoreVersion } from './history-commands'
 import { removePapers, updatePapers } from './paper-commands'
 
 type CommandRegistry = {
@@ -19,7 +20,9 @@ export const COMMANDS: CommandRegistry = {
   'highlight.create': createHighlight,
   'highlight.update': updateHighlight,
   'highlight.place': placeHighlight,
-  'highlight.remove': removeHighlights
+  'highlight.remove': removeHighlights,
+  'trash.restore': restoreFromTrash,
+  'history.restoreVersion': restoreVersion
 }
 
 export function runByName<N extends CommandName>(

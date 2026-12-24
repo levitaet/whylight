@@ -1,3 +1,5 @@
+import { untrack } from 'svelte'
+
 export interface Shortcut {
   /** Such as "Ctrl+Shift+F", "Alt+Left" or "1". */
   keys: string
@@ -41,7 +43,8 @@ class Shortcuts {
 
   /** Returns a function that removes them again, so it fits `$effect`. */
   register(shortcuts: Shortcut[]): () => void {
-    this.registered = [...this.registered, ...shortcuts]
+    // Untracked, or the effect that registers would depend on the list it changes.
+    this.registered = [...untrack(() => this.registered), ...shortcuts]
     return () => {
       this.registered = this.registered.filter((shortcut) => !shortcuts.includes(shortcut))
     }

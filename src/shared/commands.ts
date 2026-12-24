@@ -1,4 +1,4 @@
-import type { Highlight, Paper } from './entities'
+import type { Highlight, Paper, UserTable } from './entities'
 
 /** Bookkeeping fields of a paper. Bibliographic fields have their own command, which locks them. */
 export type PaperPatch = Partial<
@@ -47,6 +47,8 @@ export interface CommandMap {
   'highlight.update': { input: { id: string; patch: HighlightPatch }; result: Highlight }
   'highlight.place': { input: { id: string } & HighlightPlacement; result: Highlight }
   'highlight.remove': { input: { ids: string[] }; result: Done }
+  'trash.restore': { input: { items: { table: UserTable; id: string }[] }; result: Done }
+  'history.restoreVersion': { input: { table: UserTable; id: string; seq: number }; result: Done }
 }
 
 export type CommandName = keyof CommandMap

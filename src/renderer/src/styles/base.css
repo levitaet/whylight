@@ -99,6 +99,7 @@ textarea {
 }
 
 .button.primary:hover:not(:disabled) {
+  background: var(--accent);
   filter: brightness(1.08);
 }
 
@@ -123,19 +124,28 @@ textarea {
   color: var(--text-muted);
 }
 
-.page {
+.view {
   height: 100%;
   overflow: auto;
   padding: 28px 32px 64px;
 }
 
-.page-header {
+.view-header {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 20px;
 }
 
-.page-header h1 {
+.view-header h1 {
   flex: 1;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
