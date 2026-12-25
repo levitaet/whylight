@@ -30,7 +30,7 @@ const BOOLEAN_COLUMNS = new Set([
   'show_badge'
 ])
 
-const camelCase = (name: string): string =>
+export const camelCase = (name: string): string =>
   name.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())
 
 const snakeCase = (name: string): string =>

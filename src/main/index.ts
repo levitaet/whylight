@@ -5,7 +5,9 @@ import { join } from 'node:path'
 import { resolveAppPaths } from './app-paths'
 import { AutoBackup } from './backup/auto-backup'
 import { BackupService } from './backup/backup-service'
+import { MergeService } from './backup/merge/merge-service'
 import { fileTimestamp } from './backup/file-timestamp'
+import { syncServiceOf } from './backup/synced-folder'
 import { CommandBus } from './commands/command-bus'
 import { runByName } from './commands/registry'
 import { openDatabase } from './db/connection'
@@ -80,7 +82,11 @@ function start(): void {
     appVersion: app.getVersion(),
     safetyFolder
   })
-  const autoBackup = new AutoBackup(db, backups, settings, backupFolder)
+  const merger = new MergeService(db, bus, folder)
+  const autoBackup = new AutoBackup(db, backups, settings, {
+    chosen: backupFolder,
+    fallback: safetyFolder
+  })
 
   const search = new SearchService(db)
   const dialogs = new Dialogs(() => window)
@@ -105,6 +111,7 @@ function start(): void {
       queue,
       pendingWork,
       backups,
+      merger,
       backupFolder,
       positions: new ReadingPositionStore(db),
       sittings: new SittingStore(db),
@@ -115,7 +122,8 @@ function start(): void {
         version: app.getVersion(),
         dataFolder: paths.dataFolder,
         libraryFolder: libraryFolder(),
-        backupFolder: backupFolder()
+        backupFolder: backupFolder(),
+        dataSyncedBy: syncServiceOf(paths.dataFolder)
       }),
       onImportProgress: (progress) => sendEvent(window.webContents, 'importProgress', progress)
     }),
@@ -140,7 +148,13 @@ function start(): void {
   closeAfter(async () => {
     queue.stop()
     try {
-      await autoBackup.runIfNeeded()
+      const backup = await autoBackup.runIfNeeded()
+      if (backup?.problem) {
+        dialog.showErrorBox(
+          'Whylight could not reach your backup folder',
+          `Your library was backed up on this computer instead:\n${backup.path}\n\n${backup.problem.message}`
+        )
+      }
     } catch (error) {
       dialog.showErrorBox('Whylight could not back up your library', String(error))
     }

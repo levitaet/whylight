@@ -6,3 +6,9 @@ export const nameKey = (name: string): string =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
+
+/** "J. Sun" could be anyone. */
+export const isFullName = (name: string): boolean =>
+  nameKey(name)
+    .split(' ')
+    .filter((word) => word.length > 1).length >= 2

@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { AppInfo } from '../../../shared/api'
-  import type { RestorePreview } from '../../../shared/backup'
+  import type { MergeChoices, MergeSummary, RestorePreview } from '../../../shared/backup'
   import type { PdfBackupMode } from '../../../shared/settings'
   import { plural } from '../../../shared/text'
-  import { formatDateTime } from '../format'
   import { settings } from '../stores/settings.svelte'
   import { toasts } from '../stores/toasts.svelte'
-  import Dialog from './Dialog.svelte'
+  import { undoAction } from '../stores/history.svelte'
+  import MergeBackupDialog from './MergeBackupDialog.svelte'
+  import RestoreDialog from './RestoreDialog.svelte'
 
   interface Props {
     info: AppInfo | undefined
@@ -21,6 +22,10 @@
 
   let isBusy = $state(false)
   let preview = $state<RestorePreview | null>(null)
+  let merging = $state<{ path: string; summary: MergeSummary } | null>(null)
+
+  const stillNeeded = (pdfs: number): string =>
+    pdfs > 0 ? ` ${plural(pdfs, 'PDF')} still needed.` : ''
 
   /** One backup or restore at a time. */
   async function busy(action: () => Promise<void>): Promise<void> {
@@ -50,9 +55,27 @@
     busy(async () => {
       preview = null
       const { pdfsMissing } = await window.whylight.backup.restore(path)
-      const missing = pdfsMissing > 0 ? ` ${plural(pdfsMissing, 'PDF')} still needed.` : ''
-      toasts.show(`Library restored.${missing}`)
+      toasts.show(`Library restored.${stillNeeded(pdfsMissing)}`)
     })
+
+  const prepareMerge = (path: string): Promise<void> =>
+    busy(async () => {
+      preview = null
+      merging = { path, summary: await window.whylight.backup.previewMerge(path) }
+    })
+
+  const merge = (path: string, choices: MergeChoices): Promise<void> =>
+    busy(async () => {
+      merging = null
+      const { pdfsMissing } = await window.whylight.backup.merge(path, choices)
+      toasts.show(`Backup merged.${stillNeeded(pdfsMissing)}`, undoAction)
+    })
+
+  async function keep(input: HTMLInputElement): Promise<void> {
+    const autoBackupCount = Math.min(99, Math.max(1, Math.round(input.valueAsNumber || 1)))
+    input.value = String(autoBackupCount)
+    await settings.update({ autoBackupCount })
+  }
 
   async function chooseFolder(): Promise<void> {
     const backupFolder = await window.whylight.app.chooseFolder('Where should backups go?')
@@ -64,8 +87,14 @@
   <h2>Backups</h2>
   <p class="muted">
     A backup holds everything except the PDFs. Point it at a synced folder, such as Google Drive, to
-    keep it off this computer.
+    have a copy off this computer.
   </p>
+  {#if info?.dataSyncedBy}
+    <p class="warning">
+      Whylight's database is in a folder that {info.dataSyncedBy} syncs. Syncing a database while it's
+      in use can damage it. Keep it in a folder that stays on this computer, and sync the backups.
+    </p>
+  {/if}
   <div class="field">
     <span>Folder</span>
     <span class="path">{settings.value.backupFolder ?? info?.backupFolder}</span>
@@ -81,14 +110,27 @@
       {#each MODES as { value, label } (value)}<option {value}>{label}</option>{/each}
     </select>
   </label>
-  <label class="check">
-    <input
-      type="checkbox"
-      checked={settings.value.autoBackup}
-      onchange={(event) => settings.update({ autoBackup: event.currentTarget.checked })}
-    />
-    Back up when Whylight closes, and keep the last {settings.value.autoBackupCount}
-  </label>
+  <div class="check">
+    <label>
+      <input
+        type="checkbox"
+        checked={settings.value.autoBackup}
+        onchange={(event) => settings.update({ autoBackup: event.currentTarget.checked })}
+      />
+      Back up when Whylight closes
+    </label>
+    <label>
+      and keep the last
+      <input
+        type="number"
+        min="1"
+        max="99"
+        disabled={!settings.value.autoBackup}
+        value={settings.value.autoBackupCount}
+        onchange={(event) => void keep(event.currentTarget)}
+      />
+    </label>
+  </div>
   <div class="buttons">
     <button class="button primary" disabled={isBusy} onclick={() => void backUp()}>
       Back up now
@@ -100,33 +142,21 @@
 </section>
 
 {#if preview}
-  {@const { path, createdAt, pdfsMissing } = preview}
-  <Dialog title="Replace your library with this backup?" onclose={() => (preview = null)}>
-    <p>Made {formatDateTime(createdAt)}.</p>
-    <table>
-      <thead><tr><td></td><th>Now</th><th>In the backup</th></tr></thead>
-      <tbody>
-        {#each ['papers', 'highlights', 'notes'] as const as name (name)}
-          <tr>
-            <th>{name}</th>
-            <td>{preview[name].current}</td>
-            <td>{preview[name].backup}</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-    {#if pdfsMissing > 0}
-      <p>
-        {plural(pdfsMissing, 'PDF')} won't be there. Those papers show “PDF needed” until you drop in
-        a copy.
-      </p>
-    {/if}
-    <p class="muted">Your current library is backed up first, so you can come back to it.</p>
-    {#snippet actions()}
-      <button class="button" onclick={() => (preview = null)}>Cancel</button>
-      <button class="button primary" onclick={() => void restore(path)}>Replace library</button>
-    {/snippet}
-  </Dialog>
+  {@const { path } = preview}
+  <RestoreDialog
+    {preview}
+    onclose={() => (preview = null)}
+    onmerge={() => void prepareMerge(path)}
+    onreplace={() => void restore(path)}
+  />
+{/if}
+{#if merging}
+  {@const { path, summary } = merging}
+  <MergeBackupDialog
+    {summary}
+    onclose={() => (merging = null)}
+    onmerge={(choices) => void merge(path, choices)}
+  />
 {/if}
 
 <style>
@@ -153,17 +183,12 @@
     align-items: center;
     gap: 8px;
   }
-  table {
-    border-collapse: collapse;
+  .check input[type='number'] {
+    width: 60px;
   }
-  th,
-  td {
-    padding: 4px 16px 4px 0;
-    text-align: left;
-    font-weight: 400;
-  }
-  tbody th {
-    text-transform: capitalize;
-    color: var(--text-muted);
+  .warning {
+    padding: 10px 12px;
+    border: 1px solid var(--danger);
+    border-radius: 8px;
   }
 </style>

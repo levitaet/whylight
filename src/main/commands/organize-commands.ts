@@ -84,7 +84,7 @@ export const updateCollection: CommandOf<'collection.update'> = {
 }
 
 /** Whether `id` is `ancestorId` or somewhere below it. */
-function isInside(db: ReadDatabase, id: string, ancestorId: string): boolean {
+export function isInside(db: ReadDatabase, id: string, ancestorId: string): boolean {
   const parentOf = db.prepare('SELECT parent_id FROM collections WHERE id = ?').pluck()
   for (let at: string | null = id; at; at = (parentOf.get(at) as string | null) ?? null) {
     if (at === ancestorId) return true

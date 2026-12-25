@@ -30,3 +30,6 @@ and papers show **PDF needed** until you drop in any copy.
 
 Restoring checks every hash first, refuses files from a newer Whylight, and upgrades older ones through
 the same migrations as the live database.
+
+Merging reads the same file. It adds what is new, uses the undo history in the backup to see which side
+changed what, and asks when both did ([decision 0010](decisions/0010-merging-libraries.md)).

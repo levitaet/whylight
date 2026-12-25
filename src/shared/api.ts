@@ -1,5 +1,12 @@
 import type { CommandInput, CommandName, CommandResult } from './commands'
-import type { BackupResult, RestorePreview, RestoreResult } from './backup'
+import type {
+  BackupResult,
+  MergeChoices,
+  MergeResult,
+  MergeSummary,
+  RestorePreview,
+  RestoreResult
+} from './backup'
 import type {
   CustomField,
   Highlight,
@@ -54,6 +61,8 @@ export interface AppInfo {
   dataFolder: string
   libraryFolder: string
   backupFolder: string
+  /** The service that seems to sync the live database, which could damage it. */
+  dataSyncedBy: string | null
 }
 
 /** Reads and services, grouped by domain. Writes go through `run`. */
@@ -157,6 +166,9 @@ export interface WhylightServices {
     /** Asks for a backup file and previews it. Null when the user cancels. */
     choose(): Promise<RestorePreview | null>
     restore(path: string): Promise<RestoreResult>
+    /** Says what merging would do. Changes nothing. */
+    previewMerge(path: string): Promise<MergeSummary>
+    merge(path: string, choices: MergeChoices): Promise<MergeResult>
   }
   history: {
     undo(): Promise<string | null>
@@ -241,7 +253,7 @@ export const SERVICE_METHODS: MethodNames = {
     saveMatrix: true
   },
   trash: { list: true },
-  backup: { create: true, choose: true, restore: true },
+  backup: { create: true, choose: true, restore: true, previewMerge: true, merge: true },
   history: { undo: true, redo: true, state: true, ofItem: true },
   settings: { get: true, update: true }
 }

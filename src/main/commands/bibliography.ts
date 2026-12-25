@@ -2,7 +2,7 @@ import type { AuthorOrder, FieldSource, PaperAuthor, Person, Venue } from '../..
 import type { AuthorEntry } from '../../shared/commands'
 import type { AuthorRecord, FieldOrigin, LockableField, VenueRecord } from '../../shared/metadata'
 import { decodeRows } from '../db/row-codec'
-import { nameKey } from '../metadata/names'
+import { isFullName, nameKey } from '../metadata/names'
 import type { CommandContext } from './command'
 
 /** Where each field of one paper came from, and which ones the user locked. */
@@ -115,9 +115,10 @@ const differs = (a: string | null, b: string | null): boolean => a !== null && b
 
 function isSameFullName(person: Person, name: string): boolean {
   const key = nameKey(name)
-  // "J. Sun" could be anyone.
-  const isFullName = key.split(' ').filter((word) => word.length > 1).length >= 2
-  return isFullName && [person.name, ...person.nameVariants].some((other) => nameKey(other) === key)
+  return (
+    isFullName(name) &&
+    [person.name, ...person.nameVariants].some((other) => nameKey(other) === key)
+  )
 }
 
 export function findOrAddVenue({ rows, db }: CommandContext, venue: VenueRecord): string {

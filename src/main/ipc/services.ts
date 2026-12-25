@@ -2,6 +2,7 @@ import type { Database } from 'better-sqlite3'
 import { readFile } from 'node:fs/promises'
 import type { CommandBus } from '../commands/command-bus'
 import type { BackupService } from '../backup/backup-service'
+import type { MergeService } from '../backup/merge/merge-service'
 import {
   listHighlightExtras,
   listHighlightKinds,
@@ -57,6 +58,7 @@ export interface ServiceDependencies {
   search: SearchService
   exporter: ExportService
   backups: BackupService
+  merger: MergeService
   dialogs: Dialogs
   appInfo: () => AppInfo
   backupFolder: () => string
@@ -170,7 +172,9 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
         const result = await backups.replaceWith(path)
         bus.announceReplacement()
         return result
-      }
+      },
+      previewMerge: (path) => deps.merger.preview(path),
+      merge: (path, choices) => deps.merger.merge(path, choices)
     },
     history: {
       undo: () => bus.undo(),

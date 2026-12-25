@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AppInfo } from '../../../shared/api'
-  import BackupSettings from '../components/BackupSettings.svelte'
-  import MetadataSettings from '../components/MetadataSettings.svelte'
+  import BackupSettings from '../settings/BackupSettings.svelte'
+  import MetadataSettings from '../settings/MetadataSettings.svelte'
   import FieldSettings from '../settings/FieldSettings.svelte'
   import KindSettings from '../settings/KindSettings.svelte'
   import LinkTypeSettings from '../settings/LinkTypeSettings.svelte'

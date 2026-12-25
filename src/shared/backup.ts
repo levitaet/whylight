@@ -49,3 +49,33 @@ export interface RestoreResult {
   pdfsRestored: number
   pdfsMissing: number
 }
+
+export type Side = 'mine' | 'theirs'
+
+/** The same thing, changed differently in both libraries since they last matched. */
+export interface MergeConflict {
+  id: string
+  /** What it is about, such as the title of a paper. */
+  item: string
+  field: string
+  mine: string
+  theirs: string
+  mineAt: string
+  theirsAt: string
+  /** What happens unless the user decides otherwise: the newer one, and never a deletion. */
+  suggested: Side
+}
+
+/** By the id of the conflict. */
+export type MergeChoices = Record<string, Side>
+
+export interface MergeSummary {
+  added: { papers: number; highlights: number; notes: number }
+  /** Things in this library that take over a change from the backup. */
+  changed: number
+  conflicts: MergeConflict[]
+}
+
+export interface MergeResult extends MergeSummary {
+  pdfsMissing: number
+}

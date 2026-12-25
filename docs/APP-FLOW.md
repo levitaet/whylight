@@ -127,3 +127,18 @@ Preview (counts, version, missing PDFs) → automatic safety backup → replace 
 hash from the backup's `PDFs/` folder → anything left shows as **PDF needed**. Dropping any copy of that
 paper attaches it and re-anchors its highlights. Highlights that can't be placed become orphans. They are
 never deleted.
+
+## Two computers
+
+```mermaid
+flowchart TD
+  Pick[Pick a backup from the other computer] --> Preview[Now and in the backup, side by side]
+  Preview -->|replace| Safety[Back up this library first] --> Replaced[The library is the backup]
+  Preview -->|merge| Rehearse[Run the merge and roll it back]
+  Rehearse --> Shown[What is new, and what both changed]
+  Shown --> Settle[Keep mine or theirs, newest suggested]
+  Settle --> Merged[One step, which Undo takes back]
+```
+
+Merge on the first computer, then merge its next backup on the second one. Both then hold the same library,
+and nothing is asked twice.

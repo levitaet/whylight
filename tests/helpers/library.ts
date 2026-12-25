@@ -38,8 +38,8 @@ export function temporaryFolder(): string {
 }
 
 /** A library with real files, for tests that import PDFs. */
-export function createLibrary(root = temporaryFolder()): LibraryHarness {
-  const { db, bus } = createTestLibrary()
+export function createLibrary(root = temporaryFolder(), start?: string): LibraryHarness {
+  const { db, bus } = createTestLibrary(start)
   const reader = createPdfReader()
   const folder = new LibraryFolder(() => root)
   const pageTexts = new PageTextStore(db)

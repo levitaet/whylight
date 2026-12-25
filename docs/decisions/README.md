@@ -13,3 +13,4 @@ Short records of choices that shape the code: context, decision, consequences.
 | [0007](0007-metadata-merging.md)        | One lookup asks every source, and a wrong match is worse than none |
 | [0008](0008-search-and-filters.md)      | Search in SQLite, filters in code                                  |
 | [0009](0009-research-tools.md)          | Links, comparisons, reports and handwriting                        |
+| [0010](0010-merging-libraries.md)       | The undo log tells which side of a merge is newer                  |
