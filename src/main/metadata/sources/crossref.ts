@@ -103,7 +103,8 @@ export class Crossref implements MetadataSource {
   }
 
   private fetched(work: CrossrefWork): FetchedRecord {
-    return { record: this.parse(work), raw: work }
+    // Reference lists can be hundreds of entries long, and nothing reads them.
+    return { record: this.parse(work), raw: { ...work, reference: undefined } }
   }
 
   private url(path: string, query: Record<string, string> = {}): string {

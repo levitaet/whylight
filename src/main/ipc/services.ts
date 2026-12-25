@@ -5,11 +5,15 @@ import type { BackupService } from '../backup/backup-service'
 import { listHighlightKinds, listHighlights } from '../db/queries/highlights'
 import { itemHistory } from '../db/queries/history'
 import { getPaper, listPapers } from '../db/queries/papers'
+import { getPerson, getVenue, listPeople, listVenues } from '../db/queries/profiles'
 import { listTrash } from '../db/queries/trash'
 import type { Dialogs } from '../dialogs'
+import type { JobQueue } from '../jobs/job-queue'
+import type { PendingWork } from '../jobs/pending-work'
 import type { ImportService } from '../library/import-service'
 import type { LibraryFolder } from '../library/library-folder'
 import type { Relinker } from '../library/relinker'
+import type { MetadataService } from '../metadata/metadata-service'
 import type { ReadingPositionStore } from '../reading-position-store'
 import type { SettingsStore } from '../settings-store'
 import type { AppInfo } from '../../shared/api'
@@ -23,6 +27,9 @@ export interface ServiceDependencies {
   folder: LibraryFolder
   importer: ImportService
   relinker: Relinker
+  metadata: MetadataService
+  queue: JobQueue
+  pendingWork: PendingWork
   positions: ReadingPositionStore
   backups: BackupService
   dialogs: Dialogs
@@ -34,6 +41,7 @@ export interface ServiceDependencies {
 /** Maps the API contract to the code that does the work. No logic of its own belongs here. */
 export function createServices(deps: ServiceDependencies): ServiceHandlers {
   const { db, bus, settings, folder, importer, relinker, positions, backups, dialogs } = deps
+  const { metadata, queue, pendingWork } = deps
   const isMissing = (fileName: string): boolean => !folder.has(fileName)
   const pathOfFile = (fileId: string): string => {
     const fileName = db.prepare('SELECT file_name FROM files WHERE id = ?').pluck().get(fileId)
@@ -56,6 +64,25 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
       switchFile: (fileId) => relinker.switchTo(fileId),
       readPdf: (fileId) => readFile(pathOfFile(fileId)),
       showInFolder: (fileId) => dialogs.showInFolder(pathOfFile(fileId))
+    },
+    metadata: {
+      lookUp: (paperId) => pendingWork.lookUpNow(paperId),
+      search: (paperId, title) => metadata.search(paperId, title),
+      choose: (paperId, source, externalId) => metadata.choose(paperId, source, externalId),
+      useIdentifier: (paperId, text) => metadata.useIdentifier(paperId, text),
+      alternatives: (paperId) => metadata.alternatives(paperId)
+    },
+    profiles: {
+      people: () => listPeople(db),
+      person: (id) => getPerson(db, id),
+      venues: () => listVenues(db),
+      venue: (id) => getVenue(db, id)
+    },
+    jobs: {
+      list: () => queue.list(),
+      retry: (id) => queue.retry(id),
+      dismiss: (id) => queue.dismiss(id),
+      retryWaiting: () => queue.retryWaiting()
     },
     highlights: {
       list: (paperId) => listHighlights(db, paperId),

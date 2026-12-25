@@ -1,9 +1,9 @@
 import type { VenueType } from '../../../shared/entities'
-import { cleanDoi, type PaperIds } from '../../../shared/identifiers'
+import type { PaperIds } from '../../../shared/identifiers'
 import type { SourceRecord } from '../../../shared/metadata'
 import { parseJson, type HttpClient } from '../http-client'
 import type { FetchedRecord, MetadataSource } from '../metadata-source'
-import { author, known, plainText, venue } from '../normalize'
+import { author, known, plainText, publisherIds, venue } from '../normalize'
 
 interface DblpAuthor {
   '@pid': string
@@ -64,7 +64,7 @@ export class Dblp implements MetadataSource {
         volume: info.volume,
         issue: info.number,
         pages: info.pages,
-        doi: info.doi && cleanDoi(info.doi),
+        ...publisherIds(info.doi),
         url: info.ee
       }),
       authors: authors.map(({ text, '@pid': dblpId }) =>

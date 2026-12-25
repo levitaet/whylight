@@ -3,6 +3,7 @@ import type {
   LibraryFile,
   Paper,
   PaperAuthor,
+  Person,
   ReadThrough,
   UserTable,
   Venue
@@ -41,6 +42,38 @@ export interface PaperDetail {
   venue: Venue | null
   readThroughs: ReadThrough[]
   fieldSources: FieldSource[]
+}
+
+export interface PersonSummary {
+  id: string
+  name: string
+  affiliation: string | null
+  paperCount: number
+}
+
+export interface PersonDetail {
+  person: Person
+  papers: {
+    id: string
+    title: string
+    year: number | null
+    venue: string | null
+    /** Place in the author list, from 1. */
+    position: number
+    authorCount: number
+  }[]
+}
+
+export interface VenueSummary {
+  id: string
+  name: string
+  abbreviation: string | null
+  paperCount: number
+}
+
+export interface VenueDetail {
+  venue: Venue
+  papers: { id: string; title: string; year: number | null }[]
 }
 
 export interface ReadingPosition {

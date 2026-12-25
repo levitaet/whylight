@@ -10,6 +10,10 @@ import type {
 import type { PaperDetail, PaperSummary } from '../../../shared/views'
 import { decodeRow, decodeRows } from '../row-codec'
 
+/** SQL for the title to show for a row `p` of papers. `displayTitle` does the same outside SQL. */
+export const PAPER_TITLE = `coalesce(p.title, (SELECT replace(f.original_name, '.pdf', '') FROM files f
+  WHERE f.paper_id = p.id ORDER BY f.is_primary DESC LIMIT 1), 'Untitled paper')`
+
 type IsMissing = (fileName: string) => boolean
 
 interface SummaryRow extends Omit<

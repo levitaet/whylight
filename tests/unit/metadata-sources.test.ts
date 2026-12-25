@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   PoliteHttpClient,
   SourceUnavailableError,
   type HttpClient
 } from '../../src/main/metadata/http-client'
-import { plainText, venue } from '../../src/main/metadata/normalize'
+import { author, plainText, publisherIds, venue } from '../../src/main/metadata/normalize'
 import { Arxiv } from '../../src/main/metadata/sources/arxiv'
 import { Crossref } from '../../src/main/metadata/sources/crossref'
 import { Dblp } from '../../src/main/metadata/sources/dblp'
@@ -87,7 +87,7 @@ describe('sources read their recorded answers', () => {
       orcid: '0000-0001-7318-9658',
       openalexId: 'A5100700361'
     })
-    expect(http.urls[0].search).toBe('')
+    expect([...http.urls[0].searchParams.keys()]).toEqual(['select'])
   })
 
   it('Semantic Scholar', async () => {
@@ -106,6 +106,13 @@ describe('sources read their recorded answers', () => {
 })
 
 describe('searching by title', () => {
+  it('copes with authors OpenAlex has not identified', async () => {
+    const answer = JSON.parse(recording('openalex.json'))
+    answer.authorships[0].author.id = null
+    const openalex = new OpenAlex(recorded(JSON.stringify(answer)), () => anonymous)
+    expect((await openalex.lookup(IDS))?.record.authors[0]).toMatchObject({ openalexId: null })
+  })
+
   it('returns every hit as a record', async () => {
     const crossref = new Crossref(recorded(recording('crossref-search.json')), () => null)
     const openalex = new OpenAlex(recorded(recording('openalex-search.json')), () => anonymous)
@@ -164,22 +171,56 @@ describe('the HTTP client', () => {
     await expect(offline.get('https://a.test/')).rejects.toThrow(SourceUnavailableError)
   })
 
+  it('tries once more after a short rate limit, but not after a long one', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => void vi.useRealTimers())
+    const answering = (retryAfter: string): { asked: () => number; answer: Promise<unknown> } => {
+      let asked = 0
+      const http = client(async () =>
+        ++asked === 1
+          ? new Response('', { status: 429, headers: { 'retry-after': retryAfter } })
+          : new Response('data')
+      )
+      return { asked: () => asked, answer: http.get('https://a.test/').catch(() => 'gave up') }
+    }
+    const [short, long] = [answering('1'), answering('600')]
+    await vi.runAllTimersAsync()
+    expect([await short.answer, short.asked()]).toEqual(['data', 2])
+    expect([await long.answer, long.asked()]).toEqual(['gave up', 1])
+  })
+
   it('spaces out requests to one host, but not to different hosts', async () => {
-    const times: Record<string, number[]> = {}
+    vi.useFakeTimers({ now: 0 })
+    onTestFinished(() => void vi.useRealTimers())
+    const asked: string[] = []
     const http = client(async (url) => {
-      ;(times[new URL(url).host] ??= []).push(performance.now())
+      asked.push(`${new URL(url).host} at ${Date.now()}`)
       return new Response('x')
-    }, 60)
-    await Promise.all(['a', 'a', 'a', 'b'].map((host) => http.get(`https://${host}.test/`)))
-    const [first, second, third] = times['a.test']
-    // Timers may fire a moment early.
-    expect(second - first).toBeGreaterThan(50)
-    expect(third - second).toBeGreaterThan(50)
-    expect(times['b.test'][0] - first).toBeLessThan(50)
+    }, 3000)
+    const all = Promise.all(['a', 'a', 'b', 'a'].map((host) => http.get(`https://${host}.test/`)))
+    await vi.runAllTimersAsync()
+    await all
+    expect(asked).toEqual(['a.test at 0', 'b.test at 0', 'a.test at 3000', 'a.test at 6000'])
   })
 })
 
 describe('cleaning text', () => {
+  it.each([
+    ['He, Kaiming', 'Kaiming He', 'He'],
+    ['Aidan N.Gomez', 'Aidan N. Gomez', 'Gomez'],
+    ['Martin Luther King, Jr.', 'Martin Luther King, Jr.', 'King']
+  ])('reads the name "%s"', (raw, name, familyName) =>
+    expect(author(raw)).toMatchObject({ name, familyName })
+  )
+
+  it("turns arXiv's own DOIs into arXiv ids", () => {
+    expect(publisherIds('https://doi.org/10.48550/arXiv.1706.03762')).toEqual({
+      arxivId: '1706.03762'
+    })
+    expect(publisherIds('https://doi.org/10.1109/CVPR.2016.90')).toEqual({ doi: DOI })
+    expect(publisherIds(null)).toEqual({})
+  })
+
   it('drops markup and decodes entities', () => {
     expect(plainText('<jats:title>Abstract</jats:title><jats:p>A &amp; B&#x2019;s</jats:p>')).toBe(
       'A & B’s'
@@ -197,6 +238,7 @@ describe('cleaning text', () => {
       'International Conference on Machine Learning'
     ],
     ['Nature', 'Nature'],
+    ['neural information processing systems', 'Neural Information Processing Systems'],
     ['2016', '2016']
   ])('names the venue of "%s"', (raw, name) => {
     expect(venue(raw)?.name).toBe(name)

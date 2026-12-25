@@ -16,7 +16,11 @@ interface HttpOptions {
   userAgent: () => string
 }
 
-const TIMEOUT_MS = 20_000
+const TIMEOUT_MS = 12_000
+/** Rate limits are usually over in a moment. Longer waits are left to the job queue. */
+const BUSY_STATUSES = new Set([429, 503])
+const RETRY_MS = 2000
+const LONGEST_RETRY_MS = 5000
 
 /** Spaces out requests per host, so no source is asked faster than it allows. */
 export class PoliteHttpClient implements HttpClient {
@@ -37,14 +41,11 @@ export class PoliteHttpClient implements HttpClient {
 
   private async request(url: string, init: RequestInit): Promise<string | null> {
     const { host } = new URL(url)
-    await this.waitForTurn(host)
-    const headers = { 'User-Agent': this.options.userAgent(), ...init.headers }
-    let response: Response
-    try {
-      const signal = AbortSignal.timeout(TIMEOUT_MS)
-      response = await this.options.fetch(url, { ...init, headers, signal })
-    } catch (error) {
-      throw new SourceUnavailableError(`${host} could not be reached`, { cause: error })
+    let response = await this.send(host, url, init)
+    const retryMs = Number(response.headers.get('retry-after')) * 1000 || RETRY_MS
+    if (BUSY_STATUSES.has(response.status) && retryMs <= LONGEST_RETRY_MS) {
+      this.nextSlot.set(host, Math.max(Date.now() + retryMs, this.nextSlot.get(host) ?? 0))
+      response = await this.send(host, url, init)
     }
     if (response.status === 404) return null
     // DBLP answers 202 with a bot check instead of data.
@@ -52,6 +53,17 @@ export class PoliteHttpClient implements HttpClient {
       throw new SourceUnavailableError(`${host} answered ${response.status}`)
     }
     return response.text()
+  }
+
+  private async send(host: string, url: string, init: RequestInit): Promise<Response> {
+    await this.waitForTurn(host)
+    const headers = { 'User-Agent': this.options.userAgent(), ...init.headers }
+    try {
+      const signal = AbortSignal.timeout(TIMEOUT_MS)
+      return await this.options.fetch(url, { ...init, headers, signal })
+    } catch (error) {
+      throw new SourceUnavailableError(`${host} could not be reached`, { cause: error })
+    }
   }
 
   private async waitForTurn(host: string): Promise<void> {

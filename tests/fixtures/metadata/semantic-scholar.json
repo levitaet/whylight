@@ -11,10 +11,7 @@
     "id": "768b87bb-8a18-4d9c-a161-4d483c776bcf",
     "name": "Computer Vision and Pattern Recognition",
     "type": "conference",
-    "alternate_names": [
-      "CVPR",
-      "Comput Vis Pattern Recognit"
-    ],
+    "alternate_names": ["CVPR", "Comput Vis Pattern Recognit"],
     "issn": "1063-6919",
     "url": "https://ieeexplore.ieee.org/xpl/conhome.jsp?punumber=1000147",
     "alternate_urls": [

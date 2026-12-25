@@ -108,7 +108,8 @@ export class CommandBus {
     this.announce([...new Set(changes.map(({ table }) => table))])
   }
 
-  private announce(tables: UserTable[]): void {
+  /** For the few writes that aren't commands but show up in the same views. */
+  announce(tables: UserTable[]): void {
     const change: DataChange = { tables, undoState: this.undoState() }
     for (const listener of this.listeners) listener(change)
   }

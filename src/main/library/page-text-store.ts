@@ -1,5 +1,11 @@
 import type { Database } from 'better-sqlite3'
 
+interface MissingText {
+  id: string
+  fileName: string
+  originalName: string
+}
+
 /** Text of each PDF page. Derived data: triggers index it, and it can always be extracted again. */
 export class PageTextStore {
   constructor(private readonly db: Database) {}
@@ -15,13 +21,13 @@ export class PageTextStore {
   }
 
   /** Files whose text should be indexed but isn't: after a restore, or after redoing an import. */
-  missing(): { id: string; fileName: string }[] {
+  missing(): MissingText[] {
     return this.db
       .prepare(
-        `SELECT id, file_name AS fileName FROM files
+        `SELECT id, file_name AS fileName, original_name AS originalName FROM files
          WHERE has_text = 1 AND deleted_at IS NULL
            AND NOT EXISTS (SELECT 1 FROM page_texts WHERE file_id = files.id)`
       )
-      .all() as { id: string; fileName: string }[]
+      .all() as MissingText[]
   }
 }

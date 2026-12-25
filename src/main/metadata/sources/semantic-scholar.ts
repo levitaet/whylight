@@ -3,7 +3,7 @@ import type { PaperIds } from '../../../shared/identifiers'
 import type { SourceRecord } from '../../../shared/metadata'
 import { parseJson, type HttpClient } from '../http-client'
 import type { FetchedRecord, MetadataSource } from '../metadata-source'
-import { author, known, plainText, venue } from '../normalize'
+import { author, known, plainText, publisherIds, venue } from '../normalize'
 
 interface S2Paper {
   paperId: string
@@ -76,8 +76,8 @@ export class SemanticScholar implements MetadataSource {
         publishedOn: paper.publicationDate,
         volume: paper.journal?.volume,
         pages: paper.journal?.pages?.replace(/\s+/g, ''),
-        doi: paper.externalIds?.DOI?.toLowerCase(),
         arxivId: paper.externalIds?.ArXiv?.toLowerCase(),
+        ...publisherIds(paper.externalIds?.DOI),
         openAccessUrl: paper.openAccessPdf?.url,
         citationCount: paper.citationCount
       }),

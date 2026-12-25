@@ -44,7 +44,12 @@ async function launchApp(
   // Set in some terminals, and it would start Electron as plain Node.
   delete env['ELECTRON_RUN_AS_NODE']
   const app = await _electron.launch({
-    args: ['.', `--user-data-dir=${join(folder, 'electron')}`],
+    args: [
+      '.',
+      `--user-data-dir=${join(folder, 'electron')}`,
+      // Tests never reach the internet: every address fails to resolve.
+      '--host-resolver-rules=MAP * ~NOTFOUND'
+    ],
     env: {
       ...env,
       WHYLIGHT_DATA_DIR: join(folder, 'data'),

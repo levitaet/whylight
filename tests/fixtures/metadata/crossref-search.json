@@ -10,20 +10,12 @@
         "reference-count": 94,
         "publisher": "MDPI AG",
         "issue": "18",
-        "short-container-title": [
-          "Applied Sciences"
-        ],
+        "short-container-title": ["Applied Sciences"],
         "abstract": "<jats:p>Deep Residual Networks have recently been shown to significantly improve the performance of neural networks trained on ImageNet, with results beating all previous methods on this dataset by large margins in the image classification task. However, the meaning of these impressive numbers and their implications for future research are not fully understood yet. In this survey, we will try to explain what Deep Residual Networks are, how they achieve their excellent results, and why their successful implementation in practice represents a significant advance over existing techniques. We also discuss some open questions related to residual learning as well as possible applications of Deep Residual Networks beyond ImageNet. Finally, we discuss some issues that still need to be resolved before deep residual learning can be applied on more complex problems.</jats:p>",
         "DOI": "10.3390/app12188972",
         "type": "journal-article",
         "created": {
-          "date-parts": [
-            [
-              2022,
-              9,
-              7
-            ]
-          ],
+          "date-parts": [[2022, 9, 7]],
           "date-time": "2022-09-07T20:52:03Z",
           "timestamp": 1662583923000
         },
@@ -31,9 +23,7 @@
         "update-policy": "https://doi.org/10.3390/mdpi_crossmark_policy",
         "source": "Crossref",
         "is-referenced-by-count": 1090,
-        "title": [
-          "Deep Residual Learning for Image Recognition: A Survey"
-        ],
+        "title": ["Deep Residual Learning for Image Recognition: A Survey"],
         "prefix": "10.3390",
         "volume": "12",
         "author": [
@@ -77,17 +67,9 @@
         ],
         "member": "1968",
         "published-online": {
-          "date-parts": [
-            [
-              2022,
-              9,
-              7
-            ]
-          ]
+          "date-parts": [[2022, 9, 7]]
         },
-        "container-title": [
-          "Applied Sciences"
-        ],
+        "container-title": ["Applied Sciences"],
         "language": "en",
         "score": 31.686256,
         "resource": {
@@ -96,33 +78,18 @@
           }
         },
         "issued": {
-          "date-parts": [
-            [
-              2022,
-              9,
-              7
-            ]
-          ]
+          "date-parts": [[2022, 9, 7]]
         },
         "references-count": 94,
         "journal-issue": {
           "issue": "18",
           "published-online": {
-            "date-parts": [
-              [
-                2022,
-                9
-              ]
-            ]
+            "date-parts": [[2022, 9]]
           }
         },
-        "alternative-id": [
-          "app12188972"
-        ],
+        "alternative-id": ["app12188972"],
         "URL": "https://doi.org/10.3390/app12188972",
-        "ISSN": [
-          "2076-3417"
-        ],
+        "ISSN": ["2076-3417"],
         "issn-type": [
           {
             "value": "2076-3417",
@@ -130,24 +97,12 @@
           }
         ],
         "published": {
-          "date-parts": [
-            [
-              2022,
-              9,
-              7
-            ]
-          ]
+          "date-parts": [[2022, 9, 7]]
         }
       },
       {
         "posted": {
-          "date-parts": [
-            [
-              2024,
-              1,
-              31
-            ]
-          ]
+          "date-parts": [[2024, 1, 31]]
         },
         "reference-count": 0,
         "publisher": "Wiley",
@@ -155,13 +110,7 @@
         "DOI": "10.22541/au.170666177.72403547/v1",
         "type": "posted-content",
         "created": {
-          "date-parts": [
-            [
-              2024,
-              1,
-              30
-            ]
-          ],
+          "date-parts": [[2024, 1, 30]],
           "date-time": "2024-01-30T19:42:55Z",
           "timestamp": 1706643775000
         },
@@ -265,24 +214,12 @@
           }
         },
         "issued": {
-          "date-parts": [
-            [
-              2024,
-              1,
-              31
-            ]
-          ]
+          "date-parts": [[2024, 1, 31]]
         },
         "references-count": 0,
         "URL": "https://doi.org/10.22541/au.170666177.72403547/v1",
         "published": {
-          "date-parts": [
-            [
-              2024,
-              1,
-              31
-            ]
-          ]
+          "date-parts": [[2024, 1, 31]]
         },
         "subtype": "preprint"
       },
@@ -290,32 +227,19 @@
         "reference-count": 49,
         "publisher": "IEEE",
         "published-print": {
-          "date-parts": [
-            [
-              2016,
-              6
-            ]
-          ]
+          "date-parts": [[2016, 6]]
         },
         "DOI": "10.1109/cvpr.2016.90",
         "type": "proceedings-article",
         "created": {
-          "date-parts": [
-            [
-              2016,
-              12,
-              12
-            ]
-          ],
+          "date-parts": [[2016, 12, 12]],
           "date-time": "2016-12-12T20:38:49Z",
           "timestamp": 1481575129000
         },
         "page": "770-778",
         "source": "Crossref",
         "is-referenced-by-count": 184980,
-        "title": [
-          "Deep Residual Learning for Image Recognition"
-        ],
+        "title": ["Deep Residual Learning for Image Recognition"],
         "prefix": "10.1109",
         "author": [
           {
@@ -372,22 +296,10 @@
           "name": "2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)",
           "location": "Las Vegas, NV, USA",
           "start": {
-            "date-parts": [
-              [
-                2016,
-                6,
-                27
-              ]
-            ]
+            "date-parts": [[2016, 6, 27]]
           },
           "end": {
-            "date-parts": [
-              [
-                2016,
-                6,
-                30
-              ]
-            ]
+            "date-parts": [[2016, 6, 30]]
           }
         },
         "container-title": [
@@ -400,22 +312,12 @@
           }
         },
         "issued": {
-          "date-parts": [
-            [
-              2016,
-              6
-            ]
-          ]
+          "date-parts": [[2016, 6]]
         },
         "references-count": 49,
         "URL": "https://doi.org/10.1109/cvpr.2016.90",
         "published": {
-          "date-parts": [
-            [
-              2016,
-              6
-            ]
-          ]
+          "date-parts": [[2016, 6]]
         }
       }
     ],

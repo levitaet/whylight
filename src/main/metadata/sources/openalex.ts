@@ -3,7 +3,7 @@ import type { PaperIds } from '../../../shared/identifiers'
 import type { SourceRecord } from '../../../shared/metadata'
 import { parseJson, type HttpClient } from '../http-client'
 import type { FetchedRecord, MetadataSource } from '../metadata-source'
-import { author, known, plainText, venue } from '../normalize'
+import { author, known, plainText, publisherIds, venue } from '../normalize'
 
 interface OpenAlexWork {
   id: string
@@ -19,7 +19,7 @@ interface OpenAlexWork {
   } | null
   open_access?: { oa_url?: string | null }
   authorships?: {
-    author: { id: string; display_name: string; orcid?: string | null }
+    author: { id: string | null; display_name: string; orcid?: string | null }
     raw_author_name?: string
     institutions?: { display_name: string }[]
   }[]
@@ -35,6 +35,23 @@ interface OpenAlexWork {
 }
 
 const API = 'https://api.openalex.org/works'
+/** Only what `parse` reads. Whole works list thousands of citations and concepts. */
+const FIELDS = [
+  'id',
+  'doi',
+  'title',
+  'publication_year',
+  'publication_date',
+  'language',
+  'type',
+  'primary_location',
+  'open_access',
+  'authorships',
+  'cited_by_count',
+  'biblio',
+  'keywords',
+  'abstract_inverted_index'
+].join(',')
 
 const VENUE_TYPES: Record<string, VenueType> = {
   journal: 'journal',
@@ -81,7 +98,7 @@ export class OpenAlex implements MetadataSource {
         volume,
         issue,
         pages: first && last && first !== last ? `${first}-${last}` : first,
-        doi: work.doi?.replace('https://doi.org/', '').toLowerCase(),
+        ...publisherIds(work.doi),
         url: work.primary_location?.landing_page_url,
         openAccessUrl: work.open_access?.oa_url,
         language: work.language,
@@ -91,7 +108,7 @@ export class OpenAlex implements MetadataSource {
       }),
       authors: (work.authorships ?? []).map(({ author: person, raw_author_name, institutions }) =>
         author(raw_author_name ?? person.display_name, {
-          openalexId: idOf(person.id),
+          openalexId: person.id && idOf(person.id),
           orcid: person.orcid?.split('/').at(-1) ?? null,
           affiliation: institutions?.[0]?.display_name ?? null
         })
@@ -111,10 +128,11 @@ export class OpenAlex implements MetadataSource {
     const { contactEmail, openAlexKey } = this.credentials()
     const parameters = new URLSearchParams({
       ...query,
+      select: FIELDS,
       ...(contactEmail && { mailto: contactEmail }),
       ...(openAlexKey && { api_key: openAlexKey })
     })
-    return `${API}${path}${parameters.size > 0 ? `?${parameters}` : ''}`
+    return `${API}${path}?${parameters}`
   }
 }
 

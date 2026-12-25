@@ -2,8 +2,20 @@ import type { CommandInput, CommandName, CommandResult } from './commands'
 import type { BackupResult, RestorePreview, RestoreResult } from './backup'
 import type { Highlight, HighlightKind, UserTable } from './entities'
 import type { AttachSummary, ImportOutcome, ImportProgress } from './import'
+import type { Job } from './jobs'
+import type { CandidateList, FieldAlternative, SourceId } from './metadata'
 import type { Settings } from './settings'
-import type { HistoryEntry, PaperDetail, PaperSummary, ReadingPosition, TrashItem } from './views'
+import type {
+  HistoryEntry,
+  PaperDetail,
+  PaperSummary,
+  PersonDetail,
+  PersonSummary,
+  ReadingPosition,
+  TrashItem,
+  VenueDetail,
+  VenueSummary
+} from './views'
 
 export interface UndoState {
   /** Label of the next change to undo or redo, or null when there is none. */
@@ -42,6 +54,30 @@ export interface WhylightServices {
     readPdf(fileId: string): Promise<Uint8Array>
     showInFolder(fileId: string): Promise<void>
   }
+  metadata: {
+    /** Queues a lookup, also when an earlier one failed. */
+    lookUp(paperId: string): Promise<void>
+    /** Matches by title: the paper's own, or the one given. */
+    search(paperId: string, title?: string): Promise<CandidateList>
+    choose(paperId: string, source: SourceId, externalId: string): Promise<void>
+    /** Takes a DOI, an arXiv id or a URL with either. False when no source knows it. */
+    useIdentifier(paperId: string, text: string): Promise<boolean>
+    /** Other values the sources gave, from their saved answers. */
+    alternatives(paperId: string): Promise<FieldAlternative[]>
+  }
+  profiles: {
+    people(): Promise<PersonSummary[]>
+    person(id: string): Promise<PersonDetail>
+    venues(): Promise<VenueSummary[]>
+    venue(id: string): Promise<VenueDetail>
+  }
+  jobs: {
+    list(): Promise<Job[]>
+    retry(id: string): Promise<void>
+    dismiss(id: string): Promise<void>
+    /** For when the connection is back. */
+    retryWaiting(): Promise<void>
+  }
   highlights: {
     list(paperId: string): Promise<Highlight[]>
     kinds(): Promise<HighlightKind[]>
@@ -76,6 +112,7 @@ export interface WhylightEvents {
   dataChanged: DataChange
   settingsChanged: Settings
   importProgress: ImportProgress
+  jobsChanged: Job[]
 }
 
 export interface WhylightApi extends WhylightServices {
@@ -107,6 +144,9 @@ export const SERVICE_METHODS: MethodNames = {
     readPdf: true,
     showInFolder: true
   },
+  metadata: { lookUp: true, search: true, choose: true, useIdentifier: true, alternatives: true },
+  profiles: { people: true, person: true, venues: true, venue: true },
+  jobs: { list: true, retry: true, dismiss: true, retryWaiting: true },
   highlights: { list: true, kinds: true },
   reading: { position: true, savePosition: true },
   trash: { list: true },

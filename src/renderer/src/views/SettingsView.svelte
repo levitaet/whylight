@@ -58,7 +58,7 @@
 
   <BackupSettings {info} />
 
-  {#if info}<p class="muted">Whylight {info.version} � Database in {info.dataFolder}</p>{/if}
+  {#if info}<p class="muted">Whylight {info.version} · Database in {info.dataFolder}</p>{/if}
 </div>
 
 <style>

@@ -33,6 +33,7 @@ export type BibValues = Partial<Pick<Paper, BibField>>
 
 /** Fields with provenance and locks: the columns above, plus two that are rows of their own. */
 export type LockableField = BibField | 'authors' | 'venue'
+export const LOCKABLE_FIELDS: readonly LockableField[] = [...BIB_FIELDS, 'authors', 'venue']
 
 export interface AuthorRecord {
   name: string
