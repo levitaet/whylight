@@ -113,15 +113,25 @@ export async function importPapers(
   await page.getByRole('button', { name: 'Add papers' }).click()
 }
 
+const DRAG_ATTEMPTS = 3
+
 /** Selects from the start of one text to the end of another, like dragging over them. */
 export async function selectText(page: Page, from: string, to = from): Promise<void> {
   const start = await edgeOf(page, from, 'start')
   const end = await edgeOf(page, to, 'end')
-  await page.mouse.move(start.x, start.y)
-  await page.mouse.down()
-  await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 4 })
-  await page.mouse.move(end.x, end.y, { steps: 4 })
-  await page.mouse.up()
+  for (let attempt = 1; attempt <= DRAG_ATTEMPTS; attempt++) {
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 4 })
+    await page.mouse.move(end.x, end.y, { steps: 4 })
+    // On CI, Chromium sometimes stops extending the selection although every move arrives. The app
+    // does nothing at that point, so the drag is repeated instead of failing the test.
+    const isWhole = await page.evaluate((text) => String(getSelection()).endsWith(text), to)
+    if (!isWhole) await page.evaluate(() => getSelection()?.removeAllRanges())
+    await page.mouse.up()
+    if (isWhole) return
+  }
+  throw new Error(`Could not select "${from}" to "${to}"`)
 }
 
 async function edgeOf(
