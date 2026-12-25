@@ -141,6 +141,16 @@ textarea {
   flex: 1;
 }
 
+.flag {
+  flex: none;
+  padding: 0 7px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 17px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

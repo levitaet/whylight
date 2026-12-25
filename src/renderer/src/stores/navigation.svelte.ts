@@ -1,6 +1,9 @@
 export type Route =
   | { name: 'library' }
   | { name: 'reader'; paperId: string; highlightId?: string; page?: number }
+  | { name: 'paper'; paperId: string }
+  | { name: 'person'; personId: string }
+  | { name: 'venue'; venueId: string }
   | { name: 'search' }
   | { name: 'projects' }
   | { name: 'trash' }

@@ -61,6 +61,20 @@ async function launchApp(
   return { app, page, folder }
 }
 
+/** Answers requests to the metadata sources. The first key found in the URL decides; others fail. */
+export async function answerRequests(
+  app: ElectronApplication,
+  answers: Record<string, string>
+): Promise<void> {
+  await app.evaluate(({ net }, bodies) => {
+    net.fetch = async (url) => {
+      const key = Object.keys(bodies).find((part) => String(url).includes(part))
+      if (!key) throw new Error('No connection')
+      return new Response(bodies[key])
+    }
+  }, answers)
+}
+
 /** Answers the next "open file" dialogs, which Playwright can't click. */
 export async function chooseFiles(app: ElectronApplication, ...filePaths: string[]): Promise<void> {
   await app.evaluate(({ dialog }, paths) => {

@@ -3,16 +3,23 @@
 
   interface Props {
     title: string
+    isWide?: boolean
     onclose: () => void
     children: Snippet
     actions?: Snippet
   }
-  const { title, onclose, children, actions }: Props = $props()
+  const { title, isWide = false, onclose, children, actions }: Props = $props()
 
   const openNow = (element: HTMLDialogElement): void => element.showModal()
 </script>
 
-<dialog use:openNow {onclose} aria-label={title} onkeydown={(event) => event.stopPropagation()}>
+<dialog
+  class:wide={isWide}
+  use:openNow
+  {onclose}
+  aria-label={title}
+  onkeydown={(event) => event.stopPropagation()}
+>
   <h2>{title}</h2>
   <div class="content">{@render children()}</div>
   {#if actions}<footer>{@render actions()}</footer>{/if}
@@ -27,6 +34,9 @@
     border: 1px solid var(--border-strong);
     border-radius: 12px;
     box-shadow: var(--shadow);
+  }
+  dialog.wide {
+    width: min(760px, 92vw);
   }
   dialog::backdrop {
     background: rgb(0 0 0 / 0.35);

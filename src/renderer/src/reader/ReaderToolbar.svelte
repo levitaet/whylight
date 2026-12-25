@@ -14,6 +14,7 @@
 
   interface Props {
     title: string
+    onshowpaper: () => void
     viewer: DocumentViewer | null
     page: number
     zoom: number
@@ -28,6 +29,7 @@
   }
   const {
     title,
+    onshowpaper,
     viewer,
     page,
     zoom,
@@ -61,7 +63,7 @@
     pressed={showsOutline}
     onclick={ontoggleoutline}
   />
-  <h1 {title}>{title}</h1>
+  <h1><button title="{title} (paper details)" onclick={onshowpaper}>{title}</button></h1>
 
   {#if viewer}
     <label class="pages">
@@ -111,10 +113,20 @@
     flex: 1;
     min-width: 0;
     margin: 0 10px;
+    font-size: 15px;
+  }
+  h1 button {
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 15px;
+    cursor: pointer;
+  }
+  h1 button:hover {
+    color: var(--accent);
   }
   .pages {
     display: flex;

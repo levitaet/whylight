@@ -10,7 +10,7 @@
   import { shortcuts } from '../stores/shortcuts.svelte'
   import { toasts } from '../stores/toasts.svelte'
   import { plural } from '../../../shared/text'
-  import { matchesFilter } from '../paper-filter'
+  import { matchesFilter, needsMetadata } from '../paper-filter'
 
   const papers = new LiveQuery<PaperSummary[]>(
     () => window.whylight.library.list(),
@@ -21,9 +21,20 @@
   let selected = $state<string[]>([])
   let filterInput = $state<HTMLInputElement>()
 
-  const shown = $derived(papers.value.filter((paper) => matchesFilter(paper, filter)))
+  let onlyNeedsMetadata = $state(navigation.recall('needsMetadata', false))
+
+  const needing = $derived(papers.value.filter(needsMetadata).length)
+  const shown = $derived(
+    papers.value.filter(
+      (paper) =>
+        matchesFilter(paper, filter) &&
+        // The switch disappears with the last such paper, so it must not hide the rest.
+        (!onlyNeedsMetadata || needing === 0 || needsMetadata(paper))
+    )
+  )
 
   $effect(() => navigation.remember('filter', filter))
+  $effect(() => navigation.remember('needsMetadata', onlyNeedsMetadata))
   $effect(() =>
     shortcuts.register([
       {
@@ -38,6 +49,7 @@
         group: 'Library',
         run: () => void importer.importChosen()
       },
+      { keys: 'I', label: 'Paper details', group: 'Library', run: showDetails },
       {
         keys: 'Delete',
         label: 'Delete selected papers',
@@ -46,6 +58,10 @@
       }
     ])
   )
+
+  function showDetails(): void {
+    if (selected.length === 1) navigation.go({ name: 'paper', paperId: selected[0] })
+  }
 
   async function remove(ids: string[]): Promise<void> {
     if (ids.length === 0) return
@@ -65,12 +81,20 @@
     <h1>Library</h1>
     {#if selected.length > 0}
       <span class="muted">{plural(selected.length, 'paper')} selected</span>
+      {#if selected.length === 1}
+        <button class="button" title="Paper details (I)" onclick={showDetails}>Details</button>
+      {/if}
       <button class="button" onclick={() => void toggleKeepCopy(selected)}>
         Keep a copy in backups
       </button>
       <button class="button danger" onclick={() => void remove(selected)}>Delete</button>
     {/if}
     <span class="gap"></span>
+    {#if needing > 0}
+      <label class="needs">
+        <input type="checkbox" bind:checked={onlyNeedsMetadata} /> Needs metadata ({needing})
+      </label>
+    {/if}
     <input
       type="search"
       placeholder="Filter by title, author or year"
@@ -115,7 +139,12 @@
   .gap {
     flex: 1;
   }
-  input {
+  .needs {
+    display: flex;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  input[type='search'] {
     width: 260px;
   }
 </style>

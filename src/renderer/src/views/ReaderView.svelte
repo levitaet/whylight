@@ -17,6 +17,7 @@
   import { importer } from '../stores/importer.svelte'
   import { kinds } from '../stores/kinds.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
+  import { navigation } from '../stores/navigation.svelte'
   import { settings } from '../stores/settings.svelte'
   import { shortcuts, type Shortcut } from '../stores/shortcuts.svelte'
   import { toasts } from '../stores/toasts.svelte'
@@ -213,6 +214,7 @@
   {#if !isFocused}
     <ReaderToolbar
       title={detail.value?.title ?? ''}
+      onshowpaper={() => navigation.go({ name: 'paper', paperId: props.paperId })}
       {viewer}
       {page}
       {zoom}

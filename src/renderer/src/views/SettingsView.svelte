@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AppInfo } from '../../../shared/api'
   import BackupSettings from '../components/BackupSettings.svelte'
+  import MetadataSettings from '../components/MetadataSettings.svelte'
   import type { Theme } from '../../../shared/settings'
   import { settings } from '../stores/settings.svelte'
 
@@ -55,6 +56,8 @@
       <button class="button" onclick={() => void chooseLibraryFolder()}>Change</button>
     </div>
   </section>
+
+  <MetadataSettings />
 
   <BackupSettings {info} />
 
