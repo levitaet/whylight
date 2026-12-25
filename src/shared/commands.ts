@@ -6,15 +6,18 @@ import type {
   Highlight,
   HighlightKind,
   LinkEndType,
+  Note,
   Paper,
   Person,
   Project,
   QuestionStatus,
   ReadThrough,
+  SavedSearch,
   Tag,
   UserTable,
   Venue
 } from './entities'
+import type { SearchQuery } from './search'
 import type { BibValues, LockableField } from './metadata'
 
 /** Bookkeeping fields of a paper. Bibliographic fields have their own command, which locks them. */
@@ -178,6 +181,14 @@ export interface CommandMap {
   }
   'readThrough.start': { input: { paperId: string; purpose: string | null }; result: ReadThrough }
   'readThrough.update': { input: { id: string; patch: ReadThroughPatch }; result: Done }
+  'note.create': { input: { paperId: string; body: string }; result: Note }
+  'note.update': {
+    input: { id: string; patch: Partial<Pick<Note, 'title' | 'body'>> }
+    result: Done
+  }
+  'note.remove': { input: { id: string }; result: Done }
+  'search.save': { input: { name: string; query: SearchQuery }; result: SavedSearch }
+  'search.remove': { input: { id: string }; result: Done }
   'highlight.create': { input: NewHighlight; result: Highlight }
   'highlight.update': { input: { id: string; patch: HighlightPatch }; result: Highlight }
   'highlight.place': { input: { id: string } & HighlightPlacement; result: Highlight }

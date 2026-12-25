@@ -1,10 +1,17 @@
 import type {
+  Collection,
+  CustomValue,
   FieldSource,
+  Highlight,
   LibraryFile,
+  LinkEndType,
+  Note,
   Paper,
   PaperAuthor,
   Person,
+  Project,
   ReadThrough,
+  Tag,
   UserTable,
   Venue
 } from './entities'
@@ -99,4 +106,60 @@ export interface HistoryEntry {
   createdAt: string
   /** Fields as they were after this change. Only the ones it touched. */
   changes: { field: string; before: unknown; after: unknown }[]
+}
+
+export interface ProjectSummary extends Project {
+  paperCount: number
+  openQuestions: number
+}
+
+export interface CollectionSummary extends Collection {
+  /** Papers placed directly in it, not in the collections inside. */
+  paperIds: string[]
+}
+
+export interface TagSummary extends Tag {
+  paperCount: number
+  highlightCount: number
+}
+
+/** For a set of papers: how many of them are in each group, by id. */
+export interface Memberships {
+  projects: Record<string, number>
+  collections: Record<string, number>
+  tags: Record<string, number>
+}
+
+export interface PaperExtras {
+  values: CustomValue[]
+  notes: Note[]
+}
+
+export interface HighlightInPaper extends Highlight {
+  paperTitle: string
+}
+
+/** A paper or highlight, with what is needed to show it and go there. */
+export interface ItemReference {
+  type: LinkEndType
+  id: string
+  paperId: string
+  label: string
+}
+
+export interface HighlightExtras {
+  tags: string[]
+  answeredBy: ItemReference | null
+}
+
+/** One stretch of reading, without the pauses. */
+export interface Sitting {
+  id: string
+  paperId: string
+  readThroughId: string | null
+  startedAt: string
+  endedAt: string
+  activeSeconds: number
+  firstPage: number
+  lastPage: number
 }

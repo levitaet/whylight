@@ -35,6 +35,7 @@ import {
   updateKind,
   updateReadThrough
 } from './reading-commands'
+import { createNote, removeNote, removeSearch, saveSearch, updateNote } from './writing-commands'
 
 type CommandRegistry = {
   [N in CommandName]: Command<CommandInput<N>, CommandResult<N>>
@@ -70,6 +71,11 @@ export const COMMANDS: CommandRegistry = {
   'question.answer': answerQuestion,
   'readThrough.start': startReadThrough,
   'readThrough.update': updateReadThrough,
+  'note.create': createNote,
+  'note.update': updateNote,
+  'note.remove': removeNote,
+  'search.save': saveSearch,
+  'search.remove': removeSearch,
   'highlight.create': createHighlight,
   'highlight.update': updateHighlight,
   'highlight.place': placeHighlight,

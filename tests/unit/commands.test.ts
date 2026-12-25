@@ -127,6 +127,16 @@ const INPUTS: { [N in CommandName]: (library: FilledLibrary) => CommandInput<N> 
     id: db.prepare('SELECT id FROM read_throughs').pluck().get() as string,
     patch: { takeaway: 'Reasons matter' }
   }),
+  'note.create': ({ paperId }) => ({ paperId, body: 'Compare with the tides paper' }),
+  'note.update': ({ run, paperId }) => ({
+    id: run('note.create', { paperId, body: 'First' }).id,
+    patch: { body: 'Second' }
+  }),
+  'note.remove': ({ run, paperId }) => ({ id: run('note.create', { paperId, body: 'First' }).id }),
+  'search.save': () => ({ name: 'Questions', query: { text: '', filters: { year: ['2020'] } } }),
+  'search.remove': ({ run }) => ({
+    id: run('search.save', { name: 'All', query: { text: 'a', filters: {} } }).id
+  }),
   'highlight.create': ({ row, highlightId }) => row('highlights', highlightId),
   'highlight.update': ({ highlightId }) => ({ id: highlightId, patch: { reason: 'New' } }),
   'highlight.place': ({ row, highlightId }) => ({

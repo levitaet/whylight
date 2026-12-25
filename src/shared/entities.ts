@@ -1,3 +1,5 @@
+import type { SearchQuery } from './search'
+
 /** Columns every user-data table has. */
 export interface Entity {
   id: string
@@ -278,7 +280,7 @@ export interface Link extends Entity {
 
 export interface SavedSearch extends Entity {
   name: string
-  query: unknown
+  query: SearchQuery
 }
 
 export type MatrixSource =

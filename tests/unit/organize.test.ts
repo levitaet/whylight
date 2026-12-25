@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { currentReadThrough } from '../../src/main/commands/highlight-commands'
 import type { CustomFieldType, CustomFieldValue } from '../../src/shared/entities'
 import { dumpUserData } from '../helpers/database'
+import {
+  getMemberships,
+  listCollections,
+  listProjects,
+  listTags
+} from '../../src/main/db/queries/organize'
+import { listHighlightExtras, listProjectHighlights } from '../../src/main/db/queries/highlights'
+import { SittingStore } from '../../src/main/sitting-store'
 import { createLibrary, type LibraryHarness } from '../helpers/library'
 
 interface Papers extends LibraryHarness {
@@ -171,5 +179,80 @@ describe('read-throughs', () => {
     bus.redo()
     expect(dumpUserData(db)).toEqual(before)
     expect(currentReadThrough(db, first).id).toBe(second.id)
+  })
+})
+
+describe('reading back how things are organized', () => {
+  it('counts only papers and highlights that still exist', async () => {
+    const { run, db, highlight, first, second } = await twoPapers()
+    const { id: projectId } = run('project.create', { name: 'Thesis' })
+    const { id: collectionId } = run('collection.create', { name: 'Methods', parentId: null })
+    run('project.setPapers', { projectId, paperIds: [first, second], isMember: true })
+    run('collection.setPapers', { collectionId, paperIds: [first, second], isMember: true })
+    const question = await highlight(first, 'Readers mark', 'kind-question')
+    run('tag.set', { name: 'x', target: 'highlight', ids: [question.id], isTagged: true })
+    run('tag.set', { name: 'x', target: 'paper', ids: [first, second], isTagged: true })
+    expect(listProjects(db)).toMatchObject([{ paperCount: 2, openQuestions: 1 }])
+    expect(listProjectHighlights(db, projectId)).toMatchObject([
+      { id: question.id, paperTitle: 'lanterns-v1' }
+    ])
+    expect(getMemberships(db, [first, second]).projects).toEqual({ [projectId]: 2 })
+
+    run('paper.remove', { ids: [first] })
+    expect(listProjects(db)).toMatchObject([{ paperCount: 1, openQuestions: 0 }])
+    expect(listCollections(db)).toMatchObject([{ paperIds: [second] }])
+    expect(listTags(db)).toMatchObject([{ paperCount: 1, highlightCount: 0 }])
+    expect(listProjectHighlights(db, projectId)).toEqual([])
+  })
+
+  it('gives the tags and the answer of each highlight', async () => {
+    const { run, db, highlight, first, second } = await twoPapers()
+    const question = await highlight(first, 'Readers mark', 'kind-question')
+    await highlight(first, 'forty readers')
+    run('tag.set', { name: 'b', target: 'highlight', ids: [question.id], isTagged: true })
+    run('tag.set', { name: 'a', target: 'highlight', ids: [question.id], isTagged: true })
+    run('question.answer', {
+      highlightId: question.id,
+      status: 'answered',
+      answeredBy: { type: 'paper', id: second }
+    })
+    expect(listHighlightExtras(db, first)).toEqual({
+      [question.id]: {
+        tags: ['a', 'b'],
+        answeredBy: { type: 'paper', id: second, paperId: second, label: 'tides' }
+      }
+    })
+  })
+})
+
+describe('saved searches', () => {
+  it('are replaced when saved under the same name', async () => {
+    const { run, live } = await twoPapers()
+    run('search.save', { name: 'Mine', query: { text: 'a', filters: {} } })
+    run('search.save', { name: ' mine ', query: { text: 'b', filters: {} } })
+    expect(live('saved_searches')).toMatchObject([{ name: 'Mine' }])
+    expect(live('saved_searches')[0]['query']).toContain('"b"')
+  })
+})
+
+describe('sittings', () => {
+  it('grow while they last, and very short ones are not kept', async () => {
+    const { db, first } = await twoPapers()
+    const store = new SittingStore(db)
+    const sitting = {
+      id: 's1',
+      paperId: first,
+      readThroughId: null,
+      startedAt: '2026-01-01T10:00:00.000Z',
+      endedAt: '2026-01-01T10:00:05.000Z',
+      activeSeconds: 5,
+      firstPage: 1,
+      lastPage: 1
+    }
+    store.save(sitting)
+    expect(store.list(first)).toEqual([])
+    store.save({ ...sitting, activeSeconds: 60 })
+    store.save({ ...sitting, activeSeconds: 600, lastPage: 9 })
+    expect(store.list(first)).toMatchObject([{ activeSeconds: 600, lastPage: 9 }])
   })
 })

@@ -29,7 +29,9 @@ import { createSources, minIntervalOf } from './metadata/sources'
 import createPdfWorker from './pdf/worker?nodeWorker'
 import { WorkerPdfReader } from './pdf/worker-reader'
 import { ReadingPositionStore } from './reading-position-store'
+import { SearchService } from './search/search-service'
 import { SettingsStore } from './settings-store'
+import { SittingStore } from './sitting-store'
 import { createMainWindow } from './window'
 
 /** The composition root: the one place that creates services and connects them. */
@@ -92,6 +94,8 @@ function start(): void {
       backups,
       backupFolder,
       positions: new ReadingPositionStore(db),
+      sittings: new SittingStore(db),
+      search: new SearchService(db),
       dialogs: new Dialogs(() => window),
       appInfo: () => ({
         version: app.getVersion(),
