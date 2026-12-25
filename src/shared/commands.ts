@@ -1,4 +1,20 @@
-import type { Highlight, Paper, Person, UserTable, Venue } from './entities'
+import type {
+  Collection,
+  CustomField,
+  CustomFieldType,
+  CustomFieldValue,
+  Highlight,
+  HighlightKind,
+  LinkEndType,
+  Paper,
+  Person,
+  Project,
+  QuestionStatus,
+  ReadThrough,
+  Tag,
+  UserTable,
+  Venue
+} from './entities'
 import type { BibValues, LockableField } from './metadata'
 
 /** Bookkeeping fields of a paper. Bibliographic fields have their own command, which locks them. */
@@ -59,6 +75,29 @@ export type VenuePatch = Partial<
   >
 >
 
+export type ProjectPatch = Partial<
+  Pick<Project, 'name' | 'description' | 'status' | 'color' | 'deadline'>
+>
+
+export type KindPatch = Partial<
+  Pick<
+    HighlightKind,
+    | 'name'
+    | 'icon'
+    | 'color'
+    | 'hint'
+    | 'shortcut'
+    | 'position'
+    | 'isRetired'
+    | 'isQuestion'
+    | 'showBadge'
+  >
+>
+
+export type ReadThroughPatch = Partial<
+  Pick<ReadThrough, 'name' | 'purpose' | 'depth' | 'takeaway' | 'citeFor' | 'nextSteps'>
+>
+
 type Done = null
 
 /** Every command the renderer can run: its input and what it returns. */
@@ -79,6 +118,66 @@ export interface CommandMap {
   'person.merge': { input: { keepId: string; mergeId: string }; result: Done }
   'venue.update': { input: { id: string; patch: VenuePatch }; result: Done }
   'venue.merge': { input: { keepId: string; mergeId: string }; result: Done }
+  'project.create': { input: { name: string }; result: Project }
+  'project.update': { input: { id: string; patch: ProjectPatch }; result: Done }
+  'project.remove': { input: { id: string }; result: Done }
+  'project.setPapers': {
+    input: { projectId: string; paperIds: string[]; isMember: boolean }
+    result: Done
+  }
+  'collection.create': { input: { name: string; parentId: string | null }; result: Collection }
+  'collection.update': {
+    input: { id: string; patch: Partial<Pick<Collection, 'name' | 'parentId'>> }
+    result: Done
+  }
+  'collection.remove': { input: { id: string }; result: Done }
+  'collection.setPapers': {
+    input: { collectionId: string; paperIds: string[]; isMember: boolean }
+    result: Done
+  }
+  /** Adds a tag to papers or highlights, or takes it off. */
+  'tag.set': {
+    input: { name: string; target: 'paper' | 'highlight'; ids: string[]; isTagged: boolean }
+    result: Done
+  }
+  'tag.update': { input: { id: string; patch: Partial<Pick<Tag, 'name' | 'color'>> }; result: Done }
+  'tag.remove': { input: { id: string }; result: Done }
+  'field.create': {
+    input: { name: string; type: CustomFieldType; options: string[] }
+    result: CustomField
+  }
+  'field.update': {
+    input: { id: string; patch: Partial<Pick<CustomField, 'name' | 'options' | 'position'>> }
+    result: Done
+  }
+  'field.remove': { input: { id: string }; result: Done }
+  'field.setValue': {
+    input: {
+      fieldId: string
+      paperIds: string[]
+      value: CustomFieldValue | null
+      /** The highlight that backs the value up. Left as it is when missing. */
+      highlightId?: string | null
+    }
+    result: Done
+  }
+  'kind.create': {
+    input: Pick<HighlightKind, 'name' | 'icon' | 'color' | 'hint'>
+    result: HighlightKind
+  }
+  'kind.update': { input: { id: string; patch: KindPatch }; result: Done }
+  'question.answer': {
+    input: {
+      highlightId: string
+      status: QuestionStatus
+      answer?: string | null
+      /** The paper or highlight that answers it. Null takes the link away. */
+      answeredBy?: { type: LinkEndType; id: string } | null
+    }
+    result: Highlight
+  }
+  'readThrough.start': { input: { paperId: string; purpose: string | null }; result: ReadThrough }
+  'readThrough.update': { input: { id: string; patch: ReadThroughPatch }; result: Done }
   'highlight.create': { input: NewHighlight; result: Highlight }
   'highlight.update': { input: { id: string; patch: HighlightPatch }; result: Highlight }
   'highlight.place': { input: { id: string } & HighlightPlacement; result: Highlight }
