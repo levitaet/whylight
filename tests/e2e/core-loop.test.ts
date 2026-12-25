@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { PDFDocument, StandardFonts } from 'pdf-lib'
 import {
   chooseFiles,
   fixture,
@@ -52,6 +53,37 @@ test('import, highlight with a reason, undo, and find it all again after a resta
   await second.page.keyboard.press('Control+z')
   await expect(card(second.page, QUOTE).getByLabel('Reason')).toHaveValue('')
   await second.app.close()
+})
+
+test('selects the letters that are printed under the pointer', async ({ launch }) => {
+  const running = await launch()
+  const { page } = running
+  await importPapers(running, fixture('lanterns-v1.pdf'))
+  await page.getByRole('cell', { name: 'lanterns-v1' }).dblclick()
+  const line = page.locator('.textLayer span', { hasText: QUOTE })
+  await expect(line.locator('text-piece').first()).toBeAttached()
+
+  // Where the words are printed, from the metrics of the font the fixture uses.
+  const font = await (await PDFDocument.create()).embedFont(StandardFonts.TimesRoman)
+  const text = (await line.textContent())!
+  const box = (await line.boundingBox())!
+  // Letter by letter, because pdf-lib measures kerning but doesn't print it.
+  const widthOf = (letters: string): number =>
+    letters.split('').reduce((sum, letter) => sum + font.widthOfTextAtSize(letter, 10), 0)
+  const printedAt = (offset: number): number =>
+    box.x + (box.width * widthOf(text.slice(0, offset))) / widthOf(text)
+  const words = 'far more than they later use'
+  const start = text.indexOf(words)
+  const y = box.y + box.height / 2
+
+  // The drag also takes the space before the words, which is left out.
+  await page.mouse.move(printedAt(start - 1) + 0.5, y)
+  await page.mouse.down()
+  await page.mouse.move(printedAt(start + words.length) + 0.5, y, { steps: 8 })
+  await page.mouse.up()
+  await expect(page.getByRole('dialog', { name: 'New highlight' })).toBeVisible()
+  await page.keyboard.press('1')
+  await expect(card(page, words).locator('.text')).toHaveText(words)
 })
 
 test('clicking a highlight opens its reason, and deleted highlights come back from the trash', async ({

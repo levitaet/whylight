@@ -10,6 +10,8 @@ export const viewerModule = import('pdfjs-dist/web/pdf_viewer.mjs')
 
 const asset = (folder: string): string => new URL(`pdfjs/${folder}/`, document.baseURI).href
 
+export const { OPS } = pdfjs
+
 export function loadDocument(data: Uint8Array): pdfjs.PDFDocumentLoadingTask {
   return pdfjs.getDocument({
     data,
