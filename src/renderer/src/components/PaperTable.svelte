@@ -160,10 +160,9 @@
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(200px, 3fr) minmax(120px, 1.4fr) 130px minmax(
-        100px,
-        1.2fr
-      ) 74px 96px;
+    grid-template-columns:
+      minmax(200px, 3fr) minmax(120px, 1.4fr) 130px minmax(100px, 1.2fr)
+      74px 96px;
     align-items: center;
     gap: 16px;
     height: 48px;
