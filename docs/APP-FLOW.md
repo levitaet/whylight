@@ -40,6 +40,26 @@ flowchart TD
 
 Metadata never blocks reading. A lookup that fails offline waits and retries by itself.
 
+## Finding metadata
+
+```mermaid
+flowchart TD
+  Job[Lookup job] --> Ids{DOI or arXiv id?}
+  Ids -->|yes| Ask[Ask all sources by id]
+  Ask --> Check{Title printed<br/>on page 1?}
+  Check -->|yes| Published[Preprint: also look for<br/>the published version]
+  Published --> Merge[Merge per field, skip locked ones]
+  Check -->|no| Search
+  Ids -->|no| Search[Search by the title on page 1]
+  Search --> Safe{Same title, and an<br/>author on page 1?}
+  Safe -->|yes| Merge
+  Safe -->|similar titles| Choose[The user chooses]
+  Safe -->|nothing| NotFound[Not found: add manually,<br/>search again or keep empty]
+  Choose --> Merge
+```
+
+The reasons are in [decision 0007](decisions/0007-metadata-merging.md).
+
 ## Making a highlight
 
 1. Select text. The selection becomes one anchor per page plus a quote with context.
