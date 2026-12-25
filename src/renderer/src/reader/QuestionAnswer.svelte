@@ -7,7 +7,7 @@
   import AutoTextarea from '../components/AutoTextarea.svelte'
   import ItemPicker from '../components/ItemPicker.svelte'
   import { run } from '../stores/history.svelte'
-  import { navigation } from '../stores/navigation.svelte'
+  import { navigation, routeTo } from '../stores/navigation.svelte'
 
   interface Props {
     highlight: Highlight
@@ -26,11 +26,6 @@
     const isAnswered = answer.trim() !== '' || answeredBy !== null
     save({ answer, status: isAnswered ? 'answered' : 'open' })
   }
-
-  function open({ type, id, paperId }: ItemReference): void {
-    if (type === 'paper') navigation.go({ name: 'paper', paperId })
-    else navigation.go({ name: 'reader', paperId, highlightId: id })
-  }
 </script>
 
 <div class="question">
@@ -45,7 +40,9 @@
   </select>
   {#if answeredBy}
     <span class="link">
-      <button class="link-button" onclick={() => open(answeredBy)}>{answeredBy.label}</button>
+      <button class="link-button" onclick={() => navigation.go(routeTo(answeredBy))}
+        >{answeredBy.label}</button
+      >
       <button
         class="remove"
         aria-label="Remove the linked answer"

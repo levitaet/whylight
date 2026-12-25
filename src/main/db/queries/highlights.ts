@@ -1,5 +1,6 @@
 import type { Database } from 'better-sqlite3'
 import type { Highlight, HighlightKind } from '../../../shared/entities'
+import { ANSWERS_LINK_TYPE } from '../../../shared/research'
 import type { HighlightExtras, HighlightInPaper } from '../../../shared/views'
 import { decodeRows } from '../row-codec'
 import { describeItems } from './items'
@@ -58,7 +59,7 @@ export function listHighlightExtras(
     .prepare(
       `SELECT l.to_id AS id, l.from_id AS answerId FROM links l
        JOIN highlights h ON h.id = l.to_id AND h.paper_id = ?
-       WHERE l.type_id = 'link-answers' AND l.deleted_at IS NULL`
+       WHERE l.type_id = '${ANSWERS_LINK_TYPE}' AND l.deleted_at IS NULL`
     )
     .all(paperId) as { id: string; answerId: string }[]
   const items = describeItems(

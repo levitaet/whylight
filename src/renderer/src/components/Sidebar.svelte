@@ -7,6 +7,7 @@
   import Redo from '@lucide/svelte/icons/redo-2'
   import Search from '@lucide/svelte/icons/search'
   import Settings from '@lucide/svelte/icons/settings'
+  import Table from '@lucide/svelte/icons/table-2'
   import Trash from '@lucide/svelte/icons/trash-2'
   import Undo from '@lucide/svelte/icons/undo-2'
   import type { Component } from 'svelte'
@@ -14,7 +15,7 @@
   import JobsPanel from './JobsPanel.svelte'
   import { history } from '../stores/history.svelte'
   import { jobs } from '../stores/jobs.svelte'
-  import { navigation, type Route } from '../stores/navigation.svelte'
+  import { navigation, type Route, type RouteName } from '../stores/navigation.svelte'
 
   let showsJobs = $state(false)
 
@@ -24,17 +25,23 @@
     icon: Component
   }
 
+  const PARENTS: Partial<Record<RouteName, RouteName>> = {
+    project: 'projects',
+    comparison: 'comparisons'
+  }
+
   /** A project counts as Projects, but a collection has its own entry. */
   function isCurrent({ name }: Route): boolean {
     const { route } = navigation
     if (route.name === 'library') return name === 'library' && !route.collectionId
-    return route.name === name || (route.name === 'project' && name === 'projects')
+    return route.name === name || PARENTS[route.name] === name
   }
 
   const items: Item[] = [
     { route: { name: 'library' }, label: 'Library', icon: Library },
     { route: { name: 'search' }, label: 'Search', icon: Search },
-    { route: { name: 'projects' }, label: 'Projects', icon: FolderKanban }
+    { route: { name: 'projects' }, label: 'Projects', icon: FolderKanban },
+    { route: { name: 'comparisons' }, label: 'Compare', icon: Table }
   ]
   const utilities: Item[] = [
     { route: { name: 'trash' }, label: 'Trash', icon: Trash },

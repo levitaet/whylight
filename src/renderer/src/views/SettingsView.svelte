@@ -4,6 +4,7 @@
   import MetadataSettings from '../components/MetadataSettings.svelte'
   import FieldSettings from '../settings/FieldSettings.svelte'
   import KindSettings from '../settings/KindSettings.svelte'
+  import LinkTypeSettings from '../settings/LinkTypeSettings.svelte'
   import TagSettings from '../settings/TagSettings.svelte'
   import type { Theme } from '../../../shared/settings'
   import { settings } from '../stores/settings.svelte'
@@ -62,6 +63,7 @@
 
   <KindSettings />
   <FieldSettings />
+  <LinkTypeSettings />
   <TagSettings />
   <MetadataSettings />
 

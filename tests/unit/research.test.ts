@@ -127,6 +127,7 @@ describe('links', () => {
     const { run, lanterns, tides } = await scene()
     run('link.create', { typeId: 'link-cites', from: paperEnd(lanterns), to: paperEnd(tides) })
     expect(() => run('linkType.remove', { id: 'link-cites' })).toThrow('1 link')
+    expect(() => run('linkType.remove', { id: 'link-answers' })).toThrow('Questions need')
   })
 
   it('make a graph of the papers in a project', async () => {

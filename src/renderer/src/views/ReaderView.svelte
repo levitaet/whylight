@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import type { HighlightPlacement } from '../../../shared/commands'
   import type { Highlight } from '../../../shared/entities'
+  import { ANSWERS_LINK_TYPE } from '../../../shared/research'
   import type { Passage } from '../../../shared/search'
   import type { HighlightExtras, PaperDetail } from '../../../shared/views'
   import EmptyState from '../components/EmptyState.svelte'
@@ -16,6 +17,7 @@
   import OutlineList from '../reader/OutlineList.svelte'
   import PdfPane, { type Point } from '../reader/PdfPane.svelte'
   import ReaderToolbar from '../reader/ReaderToolbar.svelte'
+  import { liveClips, liveLinks } from '../research/queries'
   import { SittingTracker } from '../reader/sitting-tracker'
   import { run, undoAction } from '../stores/history.svelte'
   import { importer } from '../stores/importer.svelte'
@@ -51,6 +53,10 @@
     ['highlight_tags', 'tags', 'links', 'highlights', 'papers'],
     {}
   )
+  const links = liveLinks(() => props.paperId)
+  /** A question shows its answer itself. */
+  const listedLinks = $derived(links.value.filter(({ typeId }) => typeId !== ANSWERS_LINK_TYPE))
+  const clips = liveClips(() => props.paperId)
   /** Read-throughs whose highlights are hidden for now. */
   let hiddenLayers = $state<string[]>([])
   const readThroughs = $derived(detail.value?.readThroughs ?? [])
@@ -329,6 +335,8 @@
       <HighlightPanel
         highlights={visible}
         extras={extras.value}
+        links={listedLinks}
+        clips={clips.value}
         {currentReadThroughId}
         {selectedId}
         onselect={select}

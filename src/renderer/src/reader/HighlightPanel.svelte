@@ -1,12 +1,16 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { Highlight } from '../../../shared/entities'
+  import type { ClipView, LinkView } from '../../../shared/research'
   import type { HighlightExtras } from '../../../shared/views'
   import HighlightCard from './HighlightCard.svelte'
 
   interface Props {
     highlights: Highlight[]
     extras: Record<string, HighlightExtras>
+    /** Of the whole paper. */
+    links: LinkView[]
+    clips: ClipView[]
     /** The read-through whose highlights aren't faded. */
     currentReadThroughId: string | null
     selectedId: string | null
@@ -19,6 +23,8 @@
   const {
     highlights,
     extras,
+    links,
+    clips,
     currentReadThroughId,
     selectedId,
     header,
@@ -35,6 +41,8 @@
   <HighlightCard
     {highlight}
     extras={extras[highlight.id]}
+    links={links.filter(({ here }) => here.id === highlight.id)}
+    clips={clips.filter(({ highlightIds }) => highlightIds.includes(highlight.id))}
     isFaded={highlight.readThroughId !== currentReadThroughId}
     isSelected={highlight.id === selectedId}
     onselect={() => onselect(highlight)}

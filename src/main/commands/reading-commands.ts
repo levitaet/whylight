@@ -1,5 +1,6 @@
 import type { CommandInput } from '../../shared/commands'
 import type { Highlight, HighlightKind, ReadThrough } from '../../shared/entities'
+import { ANSWERS_LINK_TYPE } from '../../shared/research'
 import type { Command } from './command'
 import { currentReadThrough } from './highlight-commands'
 import { pick } from './pick'
@@ -57,14 +58,14 @@ export const answerQuestion: Command<CommandInput<'question.answer'>, Highlight>
     if (answeredBy !== undefined) {
       const earlier = db
         .prepare(
-          `SELECT id FROM links WHERE type_id = 'link-answers' AND to_id = ? AND deleted_at IS NULL`
+          `SELECT id FROM links WHERE type_id = '${ANSWERS_LINK_TYPE}' AND to_id = ? AND deleted_at IS NULL`
         )
         .pluck()
         .all(highlightId) as string[]
       for (const id of earlier) rows.remove('links', id)
       if (answeredBy) {
         rows.insert('links', {
-          typeId: 'link-answers',
+          typeId: ANSWERS_LINK_TYPE,
           fromType: answeredBy.type,
           fromId: answeredBy.id,
           toType: 'highlight',

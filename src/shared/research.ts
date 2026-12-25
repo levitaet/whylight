@@ -8,6 +8,9 @@ export interface LinkEnd {
   id: string
 }
 
+/** Answers to questions are links of this type, so it always exists. */
+export const ANSWERS_LINK_TYPE = 'link-answers'
+
 /** A link as seen from one of its ends. */
 export interface LinkView {
   id: string

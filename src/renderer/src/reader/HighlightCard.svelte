@@ -1,18 +1,24 @@
 <script lang="ts">
   import Ellipsis from '@lucide/svelte/icons/ellipsis'
   import type { Highlight } from '../../../shared/entities'
+  import type { ClipView, LinkView } from '../../../shared/research'
   import type { HighlightExtras } from '../../../shared/views'
   import AutoTextarea from '../components/AutoTextarea.svelte'
   import ItemHistory from '../components/ItemHistory.svelte'
   import KindIcon from '../components/KindIcon.svelte'
   import { run } from '../stores/history.svelte'
   import TagInput from '../organize/TagInput.svelte'
+  import ClipCard from '../research/ClipCard.svelte'
+  import LinkList from '../research/LinkList.svelte'
+  import LinkPicker from '../research/LinkPicker.svelte'
   import { kinds } from '../stores/kinds.svelte'
   import QuestionAnswer from './QuestionAnswer.svelte'
 
   interface Props {
     highlight: Highlight
     extras?: HighlightExtras
+    links: LinkView[]
+    clips: ClipView[]
     isSelected: boolean
     isFaded?: boolean
     onselect: () => void
@@ -22,6 +28,8 @@
   const {
     highlight,
     extras,
+    links,
+    clips,
     isSelected,
     isFaded = false,
     onselect,
@@ -30,6 +38,7 @@
   }: Props = $props()
 
   let showsHistory = $state(false)
+  let isLinking = $state(false)
   const kind = $derived(kinds.byId(highlight.kindId))
   const isOrphan = $derived(highlight.anchorState === 'orphan')
 
@@ -78,18 +87,32 @@
     <TagInput target="highlight" id={highlight.id} tags={extras?.tags ?? []} />
   {/if}
 
+  {#if links.length > 0}<LinkList {links} />{/if}
+  {#each clips as clip (clip.id)}
+    <ClipCard
+      {clip}
+      maxWidth={290}
+      ondetach={() =>
+        void run('clip.file', { id: clip.id, highlightId: highlight.id, isFiled: false })}
+    />
+  {/each}
+
   <details>
     <summary aria-label="More actions" title="More actions"><Ellipsis size={16} /></summary>
     <div class="actions">
       <button class="link-button" onclick={onmove}>
         {isOrphan ? 'Attach to new text' : 'Change the range'}
       </button>
+      <button class="link-button" onclick={() => (isLinking = true)}>Link to…</button>
       <button class="link-button" onclick={() => (showsHistory = !showsHistory)}>History</button>
       <button class="link-button danger" onclick={ondelete}>Delete</button>
     </div>
     {#if showsHistory}<ItemHistory table="highlights" id={highlight.id} />{/if}
   </details>
 </article>
+{#if isLinking}
+  <LinkPicker from={{ type: 'highlight', id: highlight.id }} onclose={() => (isLinking = false)} />
+{/if}
 
 <style>
   article {

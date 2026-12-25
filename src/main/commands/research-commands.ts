@@ -1,5 +1,5 @@
 import type { CommandInput, CommandName, CommandResult } from '../../shared/commands'
-import type { LinkEnd } from '../../shared/research'
+import { ANSWERS_LINK_TYPE, type LinkEnd } from '../../shared/research'
 import { plural } from '../../shared/text'
 import type { Command, CommandContext, ReadDatabase } from './command'
 import { createCitationKey, isValidCitationKey } from './citation-key'
@@ -92,6 +92,7 @@ export const removeLinkType: CommandOf<'linkType.remove'> = {
   name: 'linkType.remove',
   label: 'Delete link type',
   apply({ rows, db }, { id }) {
+    if (id === ANSWERS_LINK_TYPE) throw new Error('Questions need this type for their answers')
     const uses = db
       .prepare('SELECT count(*) FROM links WHERE type_id = ? AND deleted_at IS NULL')
       .pluck()

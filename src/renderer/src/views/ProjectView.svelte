@@ -1,11 +1,14 @@
 <script lang="ts">
   import type { ProjectPatch } from '../../../shared/commands'
   import type { Project } from '../../../shared/entities'
+  import type { PaperGraph as PaperGraphData } from '../../../shared/research'
   import type { HighlightInPaper, PaperSummary } from '../../../shared/views'
   import EditableField from '../components/EditableField.svelte'
   import HighlightList from '../components/HighlightList.svelte'
   import PaperPicker from '../components/PaperPicker.svelte'
   import { formatAuthors } from '../format'
+  import { createMatrix } from '../research/create-matrix'
+  import PaperGraph from '../research/PaperGraph.svelte'
   import { run, undoAction } from '../stores/history.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
   import { navigation } from '../stores/navigation.svelte'
@@ -28,6 +31,11 @@
     ['highlights', 'project_papers', 'papers'],
     []
   )
+  const graph = new LiveQuery<PaperGraphData>(
+    () => window.whylight.research.projectGraph(projectId),
+    ['links', 'link_types', 'project_papers', 'papers', 'highlights'],
+    { nodes: [], edges: [] }
+  )
   let isAdding = $state(false)
 
   const papers = $derived(library.value.filter(({ id }) => query.value?.paperIds.includes(id)))
@@ -38,6 +46,19 @@
   const save = (patch: ProjectPatch): void => void run('project.update', { id: projectId, patch })
   const setPapers = (paperIds: string[], isMember: boolean): unknown =>
     run('project.setPapers', { projectId, paperIds, isMember })
+
+  async function exportCitations(): Promise<void> {
+    const name = query.value?.project.name ?? 'references'
+    try {
+      const path = await window.whylight.exports.saveBibtex(
+        papers.map(({ id }) => id),
+        name
+      )
+      if (path) toasts.show(`Saved to ${path}`)
+    } catch (error) {
+      toasts.error(error)
+    }
+  }
 
   async function remove(): Promise<void> {
     await run('project.remove', { id: projectId })
@@ -51,6 +72,15 @@
   <div class="view">
     <header class="view-header">
       <h1>{project.name}</h1>
+      <button
+        class="button"
+        disabled={papers.length === 0}
+        onclick={() => void createMatrix(project.name, { type: 'project', id: projectId })}
+        >Compare papers</button
+      >
+      <button class="button" disabled={papers.length === 0} onclick={() => void exportCitations()}>
+        Export citations
+      </button>
       <button
         class="button"
         onclick={() => save({ status: project.status === 'active' ? 'archived' : 'active' })}
@@ -105,6 +135,13 @@
       </ul>
       <button class="link-button" onclick={() => (isAdding = true)}>Add papers</button>
     </section>
+
+    {#if graph.value.edges.length > 0}
+      <section>
+        <h2>How they connect</h2>
+        <PaperGraph graph={graph.value} />
+      </section>
+    {/if}
 
     {#if highlights.value.length > 0}
       <section>

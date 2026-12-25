@@ -11,7 +11,10 @@
   import { shortcuts } from './stores/shortcuts.svelte'
   import { tagNames } from './stores/tag-names.svelte'
   import { toasts } from './stores/toasts.svelte'
+  import ComparisonsView from './views/ComparisonsView.svelte'
+  import ComparisonView from './views/ComparisonView.svelte'
   import LibraryView from './views/LibraryView.svelte'
+  import NotesView from './views/NotesView.svelte'
   import PaperView from './views/PaperView.svelte'
   import PersonView from './views/PersonView.svelte'
   import ProjectsView from './views/ProjectsView.svelte'
@@ -79,8 +82,8 @@
 <svelte:window onkeydown={(event) => shortcuts.handle(event)} {ondragover} {ondragleave} {ondrop} />
 
 <div class="app">
-  <!-- Reading comes first: the reader has the window to itself. -->
-  {#if route.name !== 'reader'}<Sidebar />{/if}
+  <!-- Reading comes first: a PDF has the window to itself. -->
+  {#if route.name !== 'reader' && route.name !== 'notes'}<Sidebar />{/if}
   <main>
     {#if route.name === 'library'}
       {#key route}<LibraryView collectionId={route.collectionId} />{/key}
@@ -104,6 +107,14 @@
       <ProjectsView />
     {:else if route.name === 'project'}
       {#key route}<ProjectView projectId={route.projectId} />{/key}
+    {:else if route.name === 'comparisons'}
+      <ComparisonsView />
+    {:else if route.name === 'comparison'}
+      {#key route}<ComparisonView matrixId={route.matrixId} />{/key}
+    {:else if route.name === 'notes'}
+      {#key route}
+        <NotesView fileId={route.fileId} clipId={route.clipId} passage={route.passage} />
+      {/key}
     {:else if route.name === 'trash'}
       <TrashView />
     {:else}

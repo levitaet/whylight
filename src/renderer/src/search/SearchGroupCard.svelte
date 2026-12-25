@@ -44,7 +44,10 @@
     if (hit.type === 'highlight') {
       navigation.go({ name: 'reader', paperId, highlightId: hit.id })
     } else if (hit.type === 'page') {
-      navigation.go({ name: 'reader', paperId, passage: hit.passage })
+      const { fileId, passage, isHandwritten } = hit
+      navigation.go(
+        isHandwritten ? { name: 'notes', fileId, passage } : { name: 'reader', paperId, passage }
+      )
     } else navigation.go({ name: 'paper', paperId })
   }
 </script>
@@ -74,7 +77,7 @@
               {#if hit.type === 'highlight' && kind}
                 <KindIcon icon={kind.icon} size={13} /> {kind.name}, p. {hit.page}
               {:else if hit.type === 'page'}
-                Page {hit.passage.page}
+                {hit.isHandwritten ? 'Handwritten notes, page' : 'Page'} {hit.passage.page}
               {:else if hit.type !== 'highlight'}
                 {OTHER_LABELS[hit.type]}
               {/if}

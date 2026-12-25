@@ -82,6 +82,13 @@ export async function chooseFiles(app: ElectronApplication, ...filePaths: string
   }, filePaths)
 }
 
+/** Answers the next "save as" dialogs. */
+export async function chooseTarget(app: ElectronApplication, filePath: string): Promise<void> {
+  await app.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: path })
+  }, filePath)
+}
+
 export async function importPapers(
   { app, page }: RunningApp,
   ...filePaths: string[]
