@@ -11,3 +11,4 @@ Short records of choices that shape the code: context, decision, consequences.
 | [0005](0005-pdfjs-viewer.md)            | The reader builds on pdf.js's own viewer                           |
 | [0006](0006-backup-format.md)           | Backups are a zip of JSON lines, with PDFs beside them             |
 | [0007](0007-metadata-merging.md)        | One lookup asks every source, and a wrong match is worse than none |
+| [0008](0008-search-and-filters.md)      | Search in SQLite, filters in code                                  |

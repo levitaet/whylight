@@ -28,6 +28,7 @@ flowchart LR
 | ------------------- | -------------------------------------------------------------- |
 | `src/shared`        | Entity types, the API contract, and pure logic both sides need |
 | `src/main/db`       | Connection, migrations, row encoding, read queries             |
+| `src/main/search`   | Full-text search, filters and excerpts                         |
 | `src/main/commands` | Every user-data write, the undo log                            |
 | `src/main/library`  | Import, file storage, relinking                                |
 | `src/main/pdf`      | Text extraction in a worker thread                             |
