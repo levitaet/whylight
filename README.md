@@ -15,6 +15,8 @@ A local-first PDF reader and research library for Windows, where every highlight
 - **Yours.** One local database, no account, no cloud. Backups are small, documented files, and two computers can merge theirs.
 - **Moving in is easy.** Import papers, notes and highlights [from Zotero](docs/ZOTERO.md).
 
+![Selecting a sentence, pressing 1 for "Key claim" and typing why it matters](docs/images/highlight.gif)
+
 | A project gathers its open questions and links                                         | Search forgives typos                                                     |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![A project with an open question, two papers and their link](docs/images/project.png) | ![A misspelled search that still finds the paper](docs/images/search.png) |
