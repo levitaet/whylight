@@ -55,9 +55,12 @@ async function launchApp(existing?: string): Promise<RunningApp> {
   )
   // Set in some terminals, and it would start Electron as plain Node.
   delete env['ELECTRON_RUN_AS_NODE']
+  // The packaged app, to test what users install. Without it, the build in `out` runs.
+  const packaged = process.env['WHYLIGHT_EXECUTABLE']
   const app = await _electron.launch({
+    ...(packaged && { executablePath: resolve(packaged) }),
     args: [
-      '.',
+      ...(packaged ? [] : ['.']),
       `--user-data-dir=${join(folder, 'electron')}`,
       // Tests never reach the internet: every address fails to resolve.
       '--host-resolver-rules=MAP * ~NOTFOUND'
