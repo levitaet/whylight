@@ -11,12 +11,13 @@ export const BACKUP_TABLES = [...USER_TABLES, ...STATE_TABLES, ...HISTORY_TABLES
 
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 
-/** Settings that never enter a backup: this computer's folders and services, and secrets. */
+/** Settings that never enter a backup: this computer's folders, services and plug-ins, and secrets. */
 const LOCAL_SETTINGS = [
   'libraryFolder',
   'backupFolder',
   'openAlexKey',
-  'grobidUrl'
+  'grobidUrl',
+  'plugins'
 ] satisfies (keyof Settings)[]
 
 export const isLocalSetting = ({ key }: SqlRow): boolean =>

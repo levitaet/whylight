@@ -6,6 +6,7 @@
   import FolderField from '../settings/FolderField.svelte'
   import KindSettings from '../settings/KindSettings.svelte'
   import LinkTypeSettings from '../settings/LinkTypeSettings.svelte'
+  import PluginSettings from '../settings/PluginSettings.svelte'
   import ZoteroImport from '../settings/ZoteroImport.svelte'
   import TagSettings from '../settings/TagSettings.svelte'
   import type { Theme } from '../../../shared/settings'
@@ -71,6 +72,7 @@
     <div><ZoteroImport /></div>
   </section>
 
+  <PluginSettings />
   <KindSettings />
   <FieldSettings />
   <LinkTypeSettings />

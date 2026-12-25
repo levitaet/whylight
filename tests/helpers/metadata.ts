@@ -80,5 +80,13 @@ export function createMetadata(
   const { db, bus, folder } = library
   const status = new LookupStatus(db, bus)
   const reader = createPdfReader()
-  return new MetadataService({ db, bus, folder, sources, headerReader, status, reader })
+  return new MetadataService({
+    db,
+    bus,
+    folder,
+    sources: () => sources,
+    headerReader,
+    status,
+    reader
+  })
 }

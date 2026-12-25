@@ -1,3 +1,5 @@
+import type { PluginPermissions } from './plugins'
+
 export type Theme = 'system' | 'light' | 'dark' | 'sepia'
 export type PdfBackupMode = 'marked' | 'all' | 'none'
 
@@ -23,6 +25,8 @@ export interface Settings {
   openAlexKey: string | null
   /** Address of the user's own GROBID, which reads PDFs the sources can't identify. Null is off. */
   grobidUrl: string | null
+  /** Plug-ins that are on, by id, with what the user allowed them. */
+  plugins: Record<string, PluginPermissions>
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,5 +41,6 @@ export const DEFAULT_SETTINGS: Settings = {
   lookUpAutomatically: true,
   contactEmail: null,
   openAlexKey: null,
-  grobidUrl: null
+  grobidUrl: null,
+  plugins: {}
 }

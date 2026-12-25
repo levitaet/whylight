@@ -30,8 +30,11 @@ import { isTitleIn, SAME_TITLE, titleScore } from './title-match'
 interface MetadataDependencies {
   db: Database
   bus: CommandBus
-  /** Best first: they decide which of two equal matches is listed first. */
-  sources: readonly MetadataSource[]
+  /**
+   * Best first: they decide which of two equal matches is listed first. Asked each time, because
+   * plug-ins come and go.
+   */
+  sources: () => readonly MetadataSource[]
   /** The last resort of the automatic lookup. */
   headerReader: HeaderReader
   reader: PdfReader
@@ -67,7 +70,7 @@ export class MetadataService {
 
     const title = paper.title ?? printed.title
     const search = title
-      ? await searchTitle(this.deps.sources, title)
+      ? await searchTitle(this.deps.sources(), title)
       : { candidates: [], unavailable }
     const [best] = search.candidates
     if (best && isSafeMatch(best, printed.firstPage)) {
@@ -88,7 +91,7 @@ export class MetadataService {
     const { records } = await this.byIds({ doi, arxivId, arxivVersion: null })
     const certain = recordsOfThisPaper(records, firstPage)
     if (certain.length > 0) return [...certain, header]
-    const [best] = (await searchTitle(this.deps.sources, title!)).candidates
+    const [best] = (await searchTitle(this.deps.sources(), title!)).candidates
     if (best && isSafeMatch(best, firstPage)) return [...(await this.completed(best)), header]
     return isTitleIn(title!, firstPage) ? [header] : null
   }
@@ -111,7 +114,7 @@ export class MetadataService {
     const title = query?.trim() || paper.title || (await this.readPrinted(paperId)).title
     if (!title) return { query: '', candidates: [], unavailable: [] }
 
-    const { candidates, unavailable } = await searchTitle(this.deps.sources, title)
+    const { candidates, unavailable } = await searchTitle(this.deps.sources(), title)
     // What the paper's own ids led to is worth showing even when the title is quite different.
     const byIds = query?.trim() ? [] : (await this.byIds(idsOf(paper))).records
     const others = byIds.map((found) => ({
@@ -154,7 +157,7 @@ export class MetadataService {
       .prepare('SELECT * FROM metadata_records WHERE paper_id = ? AND deleted_at IS NULL')
       .all(paperId)
     return decodeRows<MetadataRecord>(rows).flatMap(({ source, raw }) => {
-      const readers = [...this.deps.sources, this.deps.headerReader]
+      const readers = [...this.deps.sources(), this.deps.headerReader]
       const record = readers.find(({ id }) => id === source)?.parse(raw)
       if (!record || !paper) return []
       return BIB_FIELDS.filter(
@@ -165,7 +168,7 @@ export class MetadataService {
 
   private async byIds(ids: PaperIds): Promise<Answers> {
     if (!ids.doi && !ids.arxivId) return { records: [], unavailable: [] }
-    const answers = await lookUpIds(this.deps.sources, ids)
+    const answers = await lookUpIds(this.deps.sources(), ids)
     // Without an answer, searching by title would guess at something an id can settle later.
     if (answers.records.length === 0) this.requireAnswers(answers.unavailable)
     return answers
@@ -175,7 +178,7 @@ export class MetadataService {
   private async withPublication(records: FetchedRecord[]): Promise<FetchedRecord[]> {
     if (records.some(({ record }) => record.values.doi)) return records
     const [{ record: preprint }] = records
-    const { candidates } = await searchTitle(this.deps.sources, preprint.values.title!)
+    const { candidates } = await searchTitle(this.deps.sources(), preprint.values.title!)
     const published = candidates.find((candidate) => isPublicationOf(preprint, candidate))
     if (!published) return records
     // arXiv only knows the preprint, so asking it again would tell nothing new.
@@ -194,7 +197,7 @@ export class MetadataService {
     const { title, doi = null, arxivId = null, arxivVersion = null } = match.record.values
     if (!doi && !arxivId) return [match]
     const answered = new Set([match, ...known].map(({ record }) => record.source))
-    const unasked = this.deps.sources.filter(({ id }) => !answered.has(id))
+    const unasked = this.deps.sources().filter(({ id }) => !answered.has(id))
     const { records } = await lookUpIds(unasked, { doi, arxivId, arxivVersion })
     const others = records.filter(
       ({ record }) => titleScore(title!, record.values.title ?? '') >= SAME_TITLE
@@ -214,7 +217,7 @@ export class MetadataService {
 
   /** Single sources fail often (rate limits, bot checks), so only a majority counts. */
   private isOffline(unavailable: readonly SourceId[]): boolean {
-    return unavailable.length > this.deps.sources.length / 2
+    return unavailable.length > this.deps.sources().length / 2
   }
 
   private async readPrinted(paperId: string): Promise<PrintedPaper> {

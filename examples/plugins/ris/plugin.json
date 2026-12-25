@@ -1,0 +1,9 @@
+{
+  "id": "ris",
+  "api": 1,
+  "name": "RIS export",
+  "version": "1.0.0",
+  "description": "Saves citations for EndNote, Mendeley and other reference managers.",
+  "permissions": { "papers": true },
+  "exporters": [{ "id": "ris", "name": "RIS", "extension": "ris" }]
+}

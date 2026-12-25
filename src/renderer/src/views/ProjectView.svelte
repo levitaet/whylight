@@ -8,6 +8,7 @@
   import PaperPicker from '../components/PaperPicker.svelte'
   import { formatAuthors } from '../format'
   import { createMatrix } from '../research/create-matrix'
+  import ExportMenu from '../research/ExportMenu.svelte'
   import PaperGraph from '../research/PaperGraph.svelte'
   import { run, undoAction } from '../stores/history.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
@@ -47,19 +48,6 @@
   const setPapers = (paperIds: string[], isMember: boolean): unknown =>
     run('project.setPapers', { projectId, paperIds, isMember })
 
-  async function exportCitations(): Promise<void> {
-    const name = query.value?.project.name ?? 'references'
-    try {
-      const path = await window.whylight.exports.saveBibtex(
-        papers.map(({ id }) => id),
-        name
-      )
-      if (path) toasts.show(`Saved to ${path}`)
-    } catch (error) {
-      toasts.error(error)
-    }
-  }
-
   async function remove(): Promise<void> {
     await run('project.remove', { id: projectId })
     toasts.show('Project deleted. Its papers stay in your library.', undoAction)
@@ -78,9 +66,7 @@
         onclick={() => void createMatrix(project.name, { type: 'project', id: projectId })}
         >Compare papers</button
       >
-      <button class="button" disabled={papers.length === 0} onclick={() => void exportCitations()}>
-        Export citations
-      </button>
+      <ExportMenu paperIds={papers.map(({ id }) => id)} name={project.name} />
       <button
         class="button"
         onclick={() => save({ status: project.status === 'active' ? 'archived' : 'active' })}

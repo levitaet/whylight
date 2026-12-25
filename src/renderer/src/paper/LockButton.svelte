@@ -2,7 +2,7 @@
   import Lock from '@lucide/svelte/icons/lock'
   import LockOpen from '@lucide/svelte/icons/lock-open'
   import type { FieldSource } from '../../../shared/entities'
-  import { SOURCE_NAMES, type FieldOrigin, type LockableField } from '../../../shared/metadata'
+  import { sourceName, type LockableField } from '../../../shared/metadata'
   import { formatDate } from '../format'
   import { run } from '../stores/history.svelte'
 
@@ -16,9 +16,7 @@
 
   const isLocked = $derived(origin?.locked ?? false)
   const provenance = $derived(
-    origin
-      ? `From ${SOURCE_NAMES[origin.source as FieldOrigin] ?? origin.source}, ${formatDate(origin.fetchedAt)}. `
-      : ''
+    origin ? `From ${sourceName(origin.source)}, ${formatDate(origin.fetchedAt)}. ` : ''
   )
 </script>
 

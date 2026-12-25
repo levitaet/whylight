@@ -31,6 +31,8 @@ import { PoliteHttpClient } from './metadata/http-client'
 import { LookupStatus } from './metadata/lookup-status'
 import { MetadataService } from './metadata/metadata-service'
 import { createSources, minIntervalOf } from './metadata/sources'
+import { PluginFolder } from './plugins/plugin-folder'
+import { PluginService } from './plugins/plugin-service'
 import createPdfWorker from './pdf/worker?nodeWorker'
 import { WorkerPdfReader } from './pdf/worker-reader'
 import { ReadingPositionStore } from './reading-position-store'
@@ -60,19 +62,21 @@ function start(): void {
   const relinker = new Relinker(db, bus, folder, reader, pageTexts)
   const matcher = new PaperMatcher(db)
   const importer = new ImportService({ db, bus, folder, reader, matcher, relinker, pageTexts })
-  const http = new PoliteHttpClient({
-    // Read at call time, so tests can answer for the network. Uses the system's proxy settings.
-    fetch: (url, init) => net.fetch(url, init),
-    minInterval: minIntervalOf,
-    userAgent: () => `Whylight/${app.getVersion()}`
-  })
+  const http = createHttpClient()
   const sources = createSources(http, () => settings.get())
+  const plugins = new PluginService({
+    folder: new PluginFolder(join(paths.dataFolder, 'Plug-ins')),
+    bus,
+    settings,
+    // A redirect could lead a plug-in to an address it wasn't allowed.
+    http: createHttpClient({ redirect: 'error' })
+  })
   const grobid = new Grobid(http, () => settings.get().grobidUrl)
   const status = new LookupStatus(db, bus)
   const metadata = new MetadataService({
     db,
     bus,
-    sources,
+    sources: () => [...sources, ...plugins.sources()],
     headerReader: grobid,
     reader,
     folder,
@@ -107,7 +111,8 @@ function start(): void {
     folder,
     search,
     printPage,
-    chooseTarget: (name, type) => dialogs.chooseTarget(name, type)
+    chooseTarget: (name, type) => dialogs.chooseTarget(name, type),
+    plugins
   })
 
   registerIpc(
@@ -129,6 +134,7 @@ function start(): void {
       sittings: new SittingStore(db),
       search,
       exporter,
+      plugins,
       zotero: new ZoteroImporter({ db, bus, folder, reader, matcher, pageTexts }),
       zoteroFolder: join(app.getPath('home'), 'Zotero'),
       dialogs,
@@ -174,6 +180,15 @@ function start(): void {
     }
     await reader.close()
     db.close()
+  })
+}
+
+function createHttpClient(defaults: RequestInit = {}): PoliteHttpClient {
+  return new PoliteHttpClient({
+    // Read at call time, so tests can answer for the network. Uses the system's proxy settings.
+    fetch: (url, init) => net.fetch(url, { ...defaults, ...init }),
+    minInterval: minIntervalOf,
+    userAgent: () => `Whylight/${app.getVersion()}`
   })
 }
 

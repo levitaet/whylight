@@ -24,6 +24,7 @@ import type { AttachSummary, ImportOutcome, ImportProgress } from './import'
 import type { Job } from './jobs'
 import type { CandidateList, FieldAlternative, SourceId } from './metadata'
 import type { ClipView, LinkView, MatrixView, PaperGraph, ReportOptions } from './research'
+import type { PluginExporter, PluginPermissions, PluginView } from './plugins'
 import type { SearchHit, SearchQuery, SearchResults } from './search'
 import type { Settings } from './settings'
 import type {
@@ -160,6 +161,21 @@ export interface WhylightServices {
     bibtex(paperIds: string[]): Promise<string>
     saveBibtex(paperIds: string[], name: string): Promise<string | null>
     saveMatrix(matrixId: string): Promise<string | null>
+    saveWith(
+      exporter: Pick<PluginExporter, 'pluginId' | 'id'>,
+      paperIds: string[],
+      name: string
+    ): Promise<string | null>
+  }
+  plugins: {
+    /** Reads the plug-ins folder again. */
+    list(): Promise<PluginView[]>
+    /** What the plug-ins that are on can export. */
+    exporters(): Promise<PluginExporter[]>
+    /** Fails if the plug-in now asks for more than `allowed`. */
+    turnOn(id: string, allowed: PluginPermissions): Promise<void>
+    turnOff(id: string): Promise<void>
+    openFolder(): Promise<void>
   }
   trash: {
     list(): Promise<TrashItem[]>
@@ -265,8 +281,10 @@ export const SERVICE_METHODS: MethodNames = {
     saveReport: true,
     bibtex: true,
     saveBibtex: true,
-    saveMatrix: true
+    saveMatrix: true,
+    saveWith: true
   },
+  plugins: { list: true, exporters: true, turnOn: true, turnOff: true, openFolder: true },
   trash: { list: true },
   backup: { create: true, choose: true, restore: true, previewMerge: true, merge: true },
   zotero: { choose: true, import: true },

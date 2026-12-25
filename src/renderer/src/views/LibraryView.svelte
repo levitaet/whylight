@@ -8,6 +8,7 @@
   import OrganizeDialog from '../organize/OrganizeDialog.svelte'
   import { liveCollections } from '../organize/queries'
   import { run, undoAction } from '../stores/history.svelte'
+  import ExportMenu from '../research/ExportMenu.svelte'
   import ZoteroImport from '../settings/ZoteroImport.svelte'
   import { importer } from '../stores/importer.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
@@ -93,6 +94,7 @@
       <button class="button" onclick={() => void toggleKeepCopy(selected)}>
         Keep a copy in backups
       </button>
+      <ExportMenu paperIds={selected} name="references" />
       <button class="button danger" onclick={() => void remove(selected)}>Delete</button>
     {/if}
     <span class="gap"></span>
