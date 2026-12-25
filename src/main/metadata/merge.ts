@@ -28,6 +28,7 @@ const DEFAULT_ORDER: readonly SourceId[] = [
   'openalex',
   'semantic_scholar',
   'arxiv',
+  'zotero',
   'grobid'
 ]
 

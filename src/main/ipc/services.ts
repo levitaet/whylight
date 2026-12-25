@@ -40,6 +40,7 @@ import type { ReadingPositionStore } from '../reading-position-store'
 import type { SearchService } from '../search/search-service'
 import type { SittingStore } from '../sitting-store'
 import type { SettingsStore } from '../settings-store'
+import type { ZoteroImporter } from '../zotero/zotero-importer'
 import type { AppInfo } from '../../shared/api'
 import type { ImportProgress } from '../../shared/import'
 import type { ServiceHandlers } from './register'
@@ -61,6 +62,9 @@ export interface ServiceDependencies {
   exporter: ExportService
   backups: BackupService
   merger: MergeService
+  zotero: ZoteroImporter
+  /** Where Zotero keeps its data unless told otherwise. */
+  zoteroFolder: string
   dialogs: Dialogs
   appInfo: () => AppInfo
   backupFolder: () => string
@@ -178,6 +182,13 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
       },
       previewMerge: (path) => deps.merger.preview(path),
       merge: (path, choices) => deps.merger.merge(path, choices)
+    },
+    zotero: {
+      async choose() {
+        const path = await dialogs.chooseFolder('Your Zotero data folder', deps.zoteroFolder)
+        return path ? deps.zotero.preview(path) : null
+      },
+      import: (path, kinds) => deps.zotero.import(path, kinds, deps.onImportProgress)
     },
     history: {
       undo: () => bus.undo(),

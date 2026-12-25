@@ -8,6 +8,7 @@
   import OrganizeDialog from '../organize/OrganizeDialog.svelte'
   import { liveCollections } from '../organize/queries'
   import { run, undoAction } from '../stores/history.svelte'
+  import ZoteroImport from '../settings/ZoteroImport.svelte'
   import { importer } from '../stores/importer.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
   import { navigation } from '../stores/navigation.svelte'
@@ -152,9 +153,12 @@
   {:else if papers.loaded}
     <EmptyState title="Drop PDFs here to start your library">
       <p>Whylight copies them into its own folder and leaves the originals alone.</p>
-      <button class="button primary" onclick={() => void importer.importChosen()}>
-        Choose PDFs
-      </button>
+      <div class="choices">
+        <button class="button primary" onclick={() => void importer.importChosen()}>
+          Choose PDFs
+        </button>
+        <ZoteroImport />
+      </div>
     </EmptyState>
   {/if}
 </div>
@@ -173,6 +177,11 @@
     align-items: center;
     gap: 12px;
     padding: 20px 24px 14px;
+  }
+  .choices {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
   }
   .gap {
     flex: 1;

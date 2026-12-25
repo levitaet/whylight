@@ -14,6 +14,7 @@ import { Relinker } from '../../src/main/library/relinker'
 import { decodeRow } from '../../src/main/db/row-codec'
 import type { CommandInput, CommandName, CommandResult } from '../../src/shared/commands'
 import type { Highlight, LibraryFile, UserRows, UserTable } from '../../src/shared/entities'
+import { placementOf } from '../../src/shared/placement'
 import { createTestLibrary } from './database'
 import { createPdfReader, fixture } from './pdf'
 
@@ -79,18 +80,11 @@ export function createLibrary(root = temporaryFolder(), start?: string): Library
       const ranges = new QuoteLocator(pages).locate(quote, 1)?.ranges
       if (!ranges) throw new Error(`"${words}" is not in ${file.originalName}`)
       const anchors = await reader.measure(path, ranges)
-      const [first] = anchors
-      const last = anchors.at(-1)!
       return runByName(bus, 'highlight.create', {
+        ...placementOf(anchors, (page) => pages[page - 1]),
         fileId: file.id,
         kindId,
         type: 'text',
-        anchors,
-        quoteExact: anchors
-          .map(({ page, start, end }) => pages[page - 1].slice(start, end))
-          .join('\n'),
-        quotePrefix: pages[first.page - 1].slice(Math.max(0, first.start - 32), first.start),
-        quoteSuffix: pages[last.page - 1].slice(last.end, last.end + 32),
         reason: `Because of "${words}"`
       })
     }

@@ -70,6 +70,19 @@ export class QuoteLocator {
     return similar && { ranges: this.rangesOf(similar.start, similar.end), isExact: false }
   }
 
+  /** Everywhere the same words start on a page. */
+  occurrences(quote: string, onPage: number): TextRange[][] {
+    const pattern = skeletonOf([quote]).text
+    const { text, page } = this.document
+    const found: TextRange[][] = []
+    if (pattern === '') return found
+    for (let at = text.indexOf(pattern, page.indexOf(onPage)); page[at] === onPage;) {
+      found.push(this.rangesOf(at, at + pattern.length))
+      at = text.indexOf(pattern, at + 1)
+    }
+    return found
+  }
+
   private findExact(pattern: string, prefix: string, suffix: string, near: number): number | null {
     const { text, page } = this.document
     const matches: { start: number; context: number; distance: number }[] = []

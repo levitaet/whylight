@@ -14,8 +14,13 @@ const FILE_TYPE_NAMES: Record<FileType, string> = {
 export class Dialogs {
   constructor(private readonly window: () => BrowserWindow) {}
 
-  async chooseFolder(title: string): Promise<string | null> {
-    return (await this.open({ title, properties: ['openDirectory', 'createDirectory'] }))[0] ?? null
+  async chooseFolder(title: string, defaultPath?: string): Promise<string | null> {
+    const [path] = await this.open({
+      title,
+      defaultPath,
+      properties: ['openDirectory', 'createDirectory']
+    })
+    return path ?? null
   }
 
   choosePdfs(): Promise<string[]> {

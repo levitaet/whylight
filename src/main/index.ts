@@ -38,6 +38,7 @@ import { SearchService } from './search/search-service'
 import { SettingsStore } from './settings-store'
 import { SittingStore } from './sitting-store'
 import { createMainWindow } from './window'
+import { ZoteroImporter } from './zotero/zotero-importer'
 
 /** The composition root: the one place that creates services and connects them. */
 function start(): void {
@@ -128,6 +129,8 @@ function start(): void {
       sittings: new SittingStore(db),
       search,
       exporter,
+      zotero: new ZoteroImporter({ db, bus, folder, reader, matcher, pageTexts }),
+      zoteroFolder: join(app.getPath('home'), 'Zotero'),
       dialogs,
       appInfo: () => ({
         version: app.getVersion(),

@@ -1,4 +1,5 @@
 import type { CommandInput, CommandName, CommandResult } from './commands'
+import type { ZoteroKinds, ZoteroPreview, ZoteroResult } from './zotero'
 import type {
   BackupResult,
   MergeChoices,
@@ -172,6 +173,11 @@ export interface WhylightServices {
     previewMerge(path: string): Promise<MergeSummary>
     merge(path: string, choices: MergeChoices): Promise<MergeResult>
   }
+  zotero: {
+    /** Asks for a Zotero data folder and says what is in it. Null when the user cancels. */
+    choose(): Promise<ZoteroPreview | null>
+    import(folder: string, kinds: ZoteroKinds): Promise<ZoteroResult>
+  }
   history: {
     undo(): Promise<string | null>
     redo(): Promise<string | null>
@@ -263,6 +269,7 @@ export const SERVICE_METHODS: MethodNames = {
   },
   trash: { list: true },
   backup: { create: true, choose: true, restore: true, previewMerge: true, merge: true },
+  zotero: { choose: true, import: true },
   history: { undo: true, redo: true, state: true, ofItem: true },
   settings: { get: true, update: true }
 }

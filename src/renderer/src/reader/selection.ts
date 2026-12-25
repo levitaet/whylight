@@ -1,10 +1,9 @@
 import type { HighlightPlacement } from '../../../shared/commands'
 import type { PageAnchor, PdfRect } from '../../../shared/entities'
 import { buildPageText, roundRect, type PageText } from '../../../shared/page-text'
+import { placementOf } from '../../../shared/placement'
 import type { RenderedPage } from './document-viewer'
 import { mergeLines, type Box } from './line-boxes'
-
-const CONTEXT_LENGTH = 32
 
 type PageModel = RenderedPage & PageText
 
@@ -23,20 +22,12 @@ export function placementOfSelection(
     const anchor = anchorOnPage(range, page)
     return anchor ? [{ page, anchor }] : []
   })
-  const first = parts.at(0)
-  const last = parts.at(-1)
-  if (!first || !last) return null
-  return {
-    anchors: parts.map(({ anchor }) => anchor),
-    quoteExact: parts
-      .map(({ page, anchor }) => page.text.slice(anchor.start, anchor.end))
-      .join('\n'),
-    quotePrefix: first.page.text.slice(
-      Math.max(0, first.anchor.start - CONTEXT_LENGTH),
-      first.anchor.start
-    ),
-    quoteSuffix: last.page.text.slice(last.anchor.end, last.anchor.end + CONTEXT_LENGTH)
-  }
+  if (parts.length === 0) return null
+  const texts = new Map(parts.map(({ page }) => [page.number, page.text]))
+  return placementOf(
+    parts.map(({ anchor }) => anchor),
+    (page) => texts.get(page)!
+  )
 }
 
 /** An area has no text of its own. Its offset only gives it a place in reading order. */

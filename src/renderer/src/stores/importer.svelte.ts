@@ -26,6 +26,15 @@ class Importer {
     await this.importPaths(pdfs.map((file) => window.whylight.pathForFile(file)))
   }
 
+  /** Shows the progress of an import until it ends. */
+  async track<T>(running: Promise<T>): Promise<T> {
+    try {
+      return await running
+    } finally {
+      this.progress = null
+    }
+  }
+
   /** For a paper that needs its PDF: the user says which file it is. */
   async attachChosen(paperId: string): Promise<void> {
     const [path] = await window.whylight.library.choosePdfs()
@@ -54,13 +63,10 @@ class Importer {
 
   private async importPaths(paths: string[]): Promise<void> {
     if (paths.length === 0) return
-    this.progress = { done: 0, total: paths.length }
     try {
-      this.report(await window.whylight.library.importFiles(paths))
+      this.report(await this.track(window.whylight.library.importFiles(paths)))
     } catch (error) {
       toasts.error(error)
-    } finally {
-      this.progress = null
     }
   }
 

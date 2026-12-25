@@ -1,6 +1,7 @@
 import type { Paper, Venue } from './entities'
 
-export type SourceId = 'crossref' | 'dblp' | 'arxiv' | 'openalex' | 'semantic_scholar' | 'grobid'
+export type SourceId =
+  'crossref' | 'dblp' | 'arxiv' | 'openalex' | 'semantic_scholar' | 'grobid' | 'zotero'
 
 /** Provenance also records values the user typed. */
 export type FieldOrigin = SourceId | 'manual' | 'pdf'
@@ -84,6 +85,7 @@ export const SOURCE_NAMES: Record<FieldOrigin, string> = {
   openalex: 'OpenAlex',
   semantic_scholar: 'Semantic Scholar',
   grobid: 'GROBID',
+  zotero: 'Zotero',
   manual: 'You',
   pdf: 'The PDF'
 }

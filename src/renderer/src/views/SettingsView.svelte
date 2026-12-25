@@ -5,6 +5,7 @@
   import FieldSettings from '../settings/FieldSettings.svelte'
   import KindSettings from '../settings/KindSettings.svelte'
   import LinkTypeSettings from '../settings/LinkTypeSettings.svelte'
+  import ZoteroImport from '../settings/ZoteroImport.svelte'
   import TagSettings from '../settings/TagSettings.svelte'
   import type { Theme } from '../../../shared/settings'
   import { settings } from '../stores/settings.svelte'
@@ -59,6 +60,14 @@
       <span>{settings.value.libraryFolder ?? info?.libraryFolder}</span>
       <button class="button" onclick={() => void chooseLibraryFolder()}>Change</button>
     </div>
+  </section>
+
+  <section>
+    <h2>Zotero</h2>
+    <p class="muted">
+      Brings over papers, collections, tags, notes and highlights. Zotero stays as it is.
+    </p>
+    <div><ZoteroImport /></div>
   </section>
 
   <KindSettings />
