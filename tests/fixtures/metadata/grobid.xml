@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xml:space="preserve" xmlns="http://www.tei-c.org/ns/1.0"
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+xmlns:xlink="http://www.w3.org/1999/xlink">
+	<teiHeader xml:lang="en">
+		<fileDesc>
+			<titleStmt>
+				<title level="a" type="main">Lanterns in the Margin: Why Readers Forget Their Own Annotations</title>
+				<funder ref="#_fund"><orgName type="full">Example Research Fund</orgName></funder>
+			</titleStmt>
+			<publicationStmt>
+				<publisher/>
+				<availability status="unknown"><licence/></availability>
+				<date type="published" when="2024-03-05">5 March 2024</date>
+			</publicationStmt>
+			<sourceDesc>
+				<biblStruct>
+					<analytic>
+						<author role="corresp">
+							<persName><forename type="first">Ada</forename><surname>Moreno</surname></persName>
+							<email>ada@example.org</email>
+							<affiliation key="aff0">
+								<orgName type="department">Department of Reading</orgName>
+								<orgName type="institution">University of Example &amp; Co</orgName>
+							</affiliation>
+						</author>
+						<author>
+							<persName><forename type="first">Ravi</forename><forename type="middle">K</forename><surname>Okafor</surname></persName>
+							<idno type="ORCID">0000-0002-1825-0097</idno>
+						</author>
+						<author>
+							<affiliation key="aff1"><orgName type="institution">Nobody Institute</orgName></affiliation>
+						</author>
+						<title level="a" type="main">Lanterns in the Margin: Why Readers Forget Their Own Annotations</title>
+					</analytic>
+					<monogr>
+						<title level="j">Journal of Reading Studies</title>
+						<imprint>
+							<publisher>Example Press</publisher>
+							<date type="published" when="2024-03-05">5 March 2024</date>
+						</imprint>
+					</monogr>
+					<idno type="MD5">0C8B6E9A5D3F4E7B9A1C2D3E4F506172</idno>
+					<idno type="DOI">10.5555/lanterns.2024.1</idno>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+		<profileDesc>
+			<textClass><keywords><term>annotation</term><term>memory</term></keywords></textClass>
+			<abstract><div xmlns="http://www.tei-c.org/ns/1.0"><p>Readers mark far more than they later use.</p></div></abstract>
+		</profileDesc>
+	</teiHeader>
+</TEI>

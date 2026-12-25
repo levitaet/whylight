@@ -19,6 +19,8 @@ export interface Settings {
   /** Sent to Crossref and OpenAlex, which then answer faster. */
   contactEmail: string | null
   openAlexKey: string | null
+  /** Address of the user's own GROBID, which reads PDFs the sources can't identify. Null is off. */
+  grobidUrl: string | null
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,5 +33,6 @@ export const DEFAULT_SETTINGS: Settings = {
   darkPages: true,
   lookUpAutomatically: true,
   contactEmail: null,
-  openAlexKey: null
+  openAlexKey: null,
+  grobidUrl: null
 }

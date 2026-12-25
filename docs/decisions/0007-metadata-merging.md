@@ -15,3 +15,7 @@ published version.
 **Consequences.** One failing source never blocks a lookup. When more than half fail, the job waits and tries
 again. A lookup takes some seconds, which is fine in the background. Raw answers are kept, so the editor can
 show what other sources say without asking again.
+
+**Later: GROBID.** It reads a PDF instead of knowing papers, so it isn't one more source but a `HeaderReader`,
+asked only when the sources find no certain match. What it reads goes back to the sources first. A failure
+there never holds up a lookup. See [GROBID.md](../GROBID.md).

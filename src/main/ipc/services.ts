@@ -34,6 +34,7 @@ import type { PendingWork } from '../jobs/pending-work'
 import type { ImportService } from '../library/import-service'
 import type { LibraryFolder } from '../library/library-folder'
 import type { Relinker } from '../library/relinker'
+import type { Grobid } from '../metadata/grobid'
 import type { MetadataService } from '../metadata/metadata-service'
 import type { ReadingPositionStore } from '../reading-position-store'
 import type { SearchService } from '../search/search-service'
@@ -51,6 +52,7 @@ export interface ServiceDependencies {
   importer: ImportService
   relinker: Relinker
   metadata: MetadataService
+  grobid: Grobid
   queue: JobQueue
   pendingWork: PendingWork
   positions: ReadingPositionStore
@@ -102,7 +104,8 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
       search: (paperId, title) => metadata.search(paperId, title),
       choose: (paperId, source, externalId) => metadata.choose(paperId, source, externalId),
       useIdentifier: (paperId, text) => metadata.useIdentifier(paperId, text),
-      alternatives: (paperId) => metadata.alternatives(paperId)
+      alternatives: (paperId) => metadata.alternatives(paperId),
+      testGrobid: (address) => deps.grobid.isAlive(address)
     },
     profiles: {
       people: () => listPeople(db),

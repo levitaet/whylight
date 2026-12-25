@@ -22,21 +22,26 @@ import {
   withoutRepeats,
   type Answers
 } from './lookup'
+import { SourceUnavailableError } from './http-client'
 import type { LookupStatus } from './lookup-status'
-import type { FetchedRecord, MetadataSource } from './metadata-source'
-import { titleScore, SAME_TITLE } from './title-match'
+import type { FetchedRecord, HeaderReader, MetadataSource } from './metadata-source'
+import { isTitleIn, SAME_TITLE, titleScore } from './title-match'
 
 interface MetadataDependencies {
   db: Database
   bus: CommandBus
   /** Best first: they decide which of two equal matches is listed first. */
   sources: readonly MetadataSource[]
+  /** The last resort of the automatic lookup. */
+  headerReader: HeaderReader
   reader: PdfReader
   folder: LibraryFolder
   status: LookupStatus
 }
 
 interface PrintedPaper {
+  /** Null when the PDF isn't on this computer. */
+  path: string | null
   title: string | null
   firstPage: string
 }
@@ -61,14 +66,42 @@ export class MetadataService {
     if (certain.length > 0) return this.apply(paperId, await this.withPublication(certain))
 
     const title = paper.title ?? printed.title
-    if (!title) return this.finishEmpty(paperId, records.length > 0, unavailable)
-    const search = await searchTitle(this.deps.sources, title)
+    const search = title
+      ? await searchTitle(this.deps.sources, title)
+      : { candidates: [], unavailable }
     const [best] = search.candidates
     if (best && isSafeMatch(best, printed.firstPage)) {
       return this.apply(paperId, await this.completed(best))
     }
     const hasCandidates = records.length > 0 || search.candidates.length > 0
-    this.finishEmpty(paperId, hasCandidates, search.unavailable)
+    if (!hasCandidates) this.requireAnswers(search.unavailable)
+    const read = await this.readHeader(printed)
+    if (read) return this.apply(paperId, read)
+    this.deps.status.set(paperId, hasCandidates ? 'needs_review' : 'not_found')
+  }
+
+  /** Tries again with what GROBID reads on the PDF, and otherwise trusts that itself. */
+  private async readHeader({ path, firstPage }: PrintedPaper): Promise<FetchedRecord[] | null> {
+    const header = path && (await this.askHeaderReader(path))
+    if (!header) return null
+    const { title, doi = null, arxivId = null } = header.record.values
+    const { records } = await this.byIds({ doi, arxivId, arxivVersion: null })
+    const certain = recordsOfThisPaper(records, firstPage)
+    if (certain.length > 0) return [...certain, header]
+    const [best] = (await searchTitle(this.deps.sources, title!)).candidates
+    if (best && isSafeMatch(best, firstPage)) return [...(await this.completed(best)), header]
+    return isTitleIn(title!, firstPage) ? [header] : null
+  }
+
+  private async askHeaderReader(path: string): Promise<FetchedRecord | null> {
+    try {
+      return await this.deps.headerReader.read(path)
+    } catch (error) {
+      if (!(error instanceof SourceUnavailableError)) throw error
+      // It only ever adds to the lookup, which is complete without it.
+      console.warn(error.message)
+      return null
+    }
   }
 
   /** Matches for the user to choose from. */
@@ -121,7 +154,8 @@ export class MetadataService {
       .prepare('SELECT * FROM metadata_records WHERE paper_id = ? AND deleted_at IS NULL')
       .all(paperId)
     return decodeRows<MetadataRecord>(rows).flatMap(({ source, raw }) => {
-      const record = this.deps.sources.find(({ id }) => id === source)?.parse(raw)
+      const readers = [...this.deps.sources, this.deps.headerReader]
+      const record = readers.find(({ id }) => id === source)?.parse(raw)
       if (!record || !paper) return []
       return BIB_FIELDS.filter(
         (field) => record.values[field] != null && record.values[field] !== paper[field]
@@ -133,7 +167,7 @@ export class MetadataService {
     if (!ids.doi && !ids.arxivId) return { records: [], unavailable: [] }
     const answers = await lookUpIds(this.deps.sources, ids)
     // Without an answer, searching by title would guess at something an id can settle later.
-    if (answers.records.length === 0 && this.isOffline(answers.unavailable)) throw offlineError()
+    if (answers.records.length === 0) this.requireAnswers(answers.unavailable)
     return answers
   }
 
@@ -174,13 +208,8 @@ export class MetadataService {
     this.deps.bus.execute(applyMetadata, { paperId, records, replace })
   }
 
-  private finishEmpty(
-    paperId: string,
-    hasCandidates: boolean,
-    unavailable: readonly SourceId[]
-  ): void {
-    if (!hasCandidates && this.isOffline(unavailable)) throw offlineError()
-    this.deps.status.set(paperId, hasCandidates ? 'needs_review' : 'not_found')
+  private requireAnswers(unavailable: readonly SourceId[]): void {
+    if (this.isOffline(unavailable)) throw offlineError()
   }
 
   /** Single sources fail often (rate limits, bot checks), so only a majority counts. */
@@ -197,9 +226,10 @@ export class MetadataService {
       )
       .get(paperId)
     const file = row ? decodeRow<LibraryFile>(row) : null
-    if (!file || !folder.has(file.fileName)) return { title: null, firstPage: '' }
-    const { titleGuess, pages } = await reader.analyze(folder.pathOf(file.fileName))
-    return { title: titleGuess, firstPage: pages[0] ?? '' }
+    if (!file || !folder.has(file.fileName)) return { path: null, title: null, firstPage: '' }
+    const path = folder.pathOf(file.fileName)
+    const { titleGuess, pages } = await reader.analyze(path)
+    return { path, title: titleGuess, firstPage: pages[0] ?? '' }
   }
 
   private findPaper(id: string): Paper | null {

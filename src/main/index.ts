@@ -26,6 +26,7 @@ import { PaperMatcher } from './library/paper-matcher'
 import { Relinker } from './library/relinker'
 import { TextIndexer } from './library/text-indexer'
 import { setAppMenu } from './menu'
+import { Grobid } from './metadata/grobid'
 import { PoliteHttpClient } from './metadata/http-client'
 import { LookupStatus } from './metadata/lookup-status'
 import { MetadataService } from './metadata/metadata-service'
@@ -65,8 +66,17 @@ function start(): void {
     userAgent: () => `Whylight/${app.getVersion()}`
   })
   const sources = createSources(http, () => settings.get())
+  const grobid = new Grobid(http, () => settings.get().grobidUrl)
   const status = new LookupStatus(db, bus)
-  const metadata = new MetadataService({ db, bus, sources, reader, folder, status })
+  const metadata = new MetadataService({
+    db,
+    bus,
+    sources,
+    headerReader: grobid,
+    reader,
+    folder,
+    status
+  })
   const indexer = new TextIndexer(pageTexts, folder, reader)
   const queue = new JobQueue(new JobStore(db), {
     metadata: {
@@ -108,6 +118,7 @@ function start(): void {
       importer,
       relinker,
       metadata,
+      grobid,
       queue,
       pendingWork,
       backups,

@@ -103,3 +103,17 @@ test('waits for a connection and shows it in the queue', async ({ launch }) => {
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('cell', { name: TITLE })).toBeVisible()
 })
+
+test('connects to GROBID, which is off until it has an address', async ({ launch }) => {
+  const { app, page } = await launch()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const address = page.getByLabel('GROBID address')
+  await expect(address).toHaveValue('')
+  await address.fill('http://localhost:8070')
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Test connection' }).click()
+  await expect(page.getByText('No answer.')).toBeVisible()
+  await answerRequests(app, { 'localhost:8070/api/isalive': 'true' })
+  await page.getByRole('button', { name: 'Test connection' }).click()
+  await expect(page.getByText('GROBID answers.')).toBeVisible()
+})

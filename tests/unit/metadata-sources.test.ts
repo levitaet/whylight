@@ -6,6 +6,7 @@ import {
   type HttpClient
 } from '../../src/main/metadata/http-client'
 import { author, plainText, publisherIds, venue } from '../../src/main/metadata/normalize'
+import { Grobid } from '../../src/main/metadata/grobid'
 import { Arxiv } from '../../src/main/metadata/sources/arxiv'
 import { Crossref } from '../../src/main/metadata/sources/crossref'
 import { Dblp } from '../../src/main/metadata/sources/dblp'
@@ -242,5 +243,58 @@ describe('cleaning text', () => {
     ['2016', '2016']
   ])('names the venue of "%s"', (raw, name) => {
     expect(venue(raw)?.name).toBe(name)
+  })
+})
+
+describe('GROBID', () => {
+  const PDF = fixture('lanterns-v1.pdf')
+
+  it('reads the header of a PDF', async () => {
+    let sent: { url: string; body: FormData } | undefined
+    const http: HttpClient = {
+      get: async () => null,
+      post: async (url, body) => {
+        sent = { url, body }
+        return recording('grobid.xml')
+      }
+    }
+    const found = await new Grobid(http, () => 'http://localhost:8070/').read(PDF)
+    expect(sent?.url).toBe('http://localhost:8070/api/processHeaderDocument')
+    expect(sent?.body.get('input')).toBeInstanceOf(Blob)
+    expect(sent?.body.get('consolidateHeader')).toBe('0')
+    expect(found?.record).toMatchObject({
+      values: {
+        title: 'Lanterns in the Margin: Why Readers Forget Their Own Annotations',
+        abstract: 'Readers mark far more than they later use.',
+        year: 2024,
+        publishedOn: '2024-03-05',
+        publisher: 'Example Press',
+        doi: '10.5555/lanterns.2024.1',
+        keywords: 'annotation, memory'
+      },
+      authors: [
+        { name: 'Ada Moreno', familyName: 'Moreno', affiliation: 'University of Example & Co' },
+        { name: 'Ravi K Okafor', orcid: '0000-0002-1825-0097' }
+      ],
+      venue: { name: 'Journal of Reading Studies', type: 'journal' }
+    })
+  })
+
+  it('sends nothing while it is off', async () => {
+    const http = recorded(recording('grobid.xml'))
+    expect(await new Grobid(http, () => null).read(PDF)).toBeNull()
+    expect(http.urls).toEqual([])
+  })
+
+  it('tells whether it is running', async () => {
+    const isAlive = (get: HttpClient['get']): Promise<boolean> =>
+      new Grobid({ get, post: async () => null }, () => null).isAlive('http://localhost:8070')
+    expect(await isAlive(async () => 'true\n')).toBe(true)
+    expect(await isAlive(async () => '<html>Something else</html>')).toBe(false)
+    const fail = async (): Promise<never> => {
+      throw new SourceUnavailableError('down')
+    }
+    expect(await isAlive(fail)).toBe(false)
+    expect(await isAlive(async () => new URL('not a url').href)).toBe(false)
   })
 })

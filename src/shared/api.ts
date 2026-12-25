@@ -97,6 +97,8 @@ export interface WhylightServices {
     useIdentifier(paperId: string, text: string): Promise<boolean>
     /** Other values the sources gave, from their saved answers. */
     alternatives(paperId: string): Promise<FieldAlternative[]>
+    /** Whether GROBID answers at an address. */
+    testGrobid(address: string): Promise<boolean>
   }
   profiles: {
     people(): Promise<PersonSummary[]>
@@ -221,7 +223,14 @@ export const SERVICE_METHODS: MethodNames = {
     readPdf: true,
     showInFolder: true
   },
-  metadata: { lookUp: true, search: true, choose: true, useIdentifier: true, alternatives: true },
+  metadata: {
+    lookUp: true,
+    search: true,
+    choose: true,
+    useIdentifier: true,
+    alternatives: true,
+    testGrobid: true
+  },
   profiles: { people: true, person: true, venues: true, venue: true },
   jobs: { list: true, retry: true, dismiss: true, retryWaiting: true },
   highlights: { list: true, kinds: true, extras: true, ofProject: true },
