@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import type { HighlightPlacement } from '../../../shared/commands'
   import type { Highlight } from '../../../shared/entities'
-  import type { PaperDetail } from '../../../shared/views'
+  import type { Passage } from '../../../shared/search'
+  import type { HighlightExtras, PaperDetail } from '../../../shared/views'
   import EmptyState from '../components/EmptyState.svelte'
   import KindPicker from '../components/KindPicker.svelte'
   import Popover from '../components/Popover.svelte'
@@ -10,9 +12,11 @@
   import type { HighlightStyle } from '../reader/highlight-layer'
   import HighlightEditor from '../reader/HighlightEditor.svelte'
   import HighlightPanel from '../reader/HighlightPanel.svelte'
+  import LayerBar from '../reader/LayerBar.svelte'
   import OutlineList from '../reader/OutlineList.svelte'
   import PdfPane, { type Point } from '../reader/PdfPane.svelte'
   import ReaderToolbar from '../reader/ReaderToolbar.svelte'
+  import { SittingTracker } from '../reader/sitting-tracker'
   import { run, undoAction } from '../stores/history.svelte'
   import { importer } from '../stores/importer.svelte'
   import { kinds } from '../stores/kinds.svelte'
@@ -25,7 +29,8 @@
   interface Props {
     paperId: string
     highlightId?: string
-    page?: number
+    /** Text to show and mark, such as a search result. */
+    passage?: Passage
   }
   const props: Props = $props()
 
@@ -40,6 +45,18 @@
     () => window.whylight.highlights.list(props.paperId),
     ['highlights'],
     []
+  )
+  const extras = new LiveQuery<Record<string, HighlightExtras>>(
+    () => window.whylight.highlights.extras(props.paperId),
+    ['highlight_tags', 'tags', 'links', 'highlights', 'papers'],
+    {}
+  )
+  /** Read-throughs whose highlights are hidden for now. */
+  let hiddenLayers = $state<string[]>([])
+  const readThroughs = $derived(detail.value?.readThroughs ?? [])
+  const currentReadThroughId = $derived(readThroughs.at(-1)?.id ?? null)
+  const visible = $derived(
+    highlights.value.filter(({ readThroughId }) => !hiddenLayers.includes(readThroughId))
   )
   const file = $derived(detail.value?.files.find(({ kind }) => kind === 'paper') ?? null)
   const pageColors = $derived(
@@ -69,16 +86,16 @@
 
   const styleOf = $derived.by(() => {
     const selected = selectedId
+    const current = currentReadThroughId
     return (highlight: Highlight): HighlightStyle => ({
       color: highlight.color ?? kinds.byId(highlight.kindId).color,
-      isFaded: false,
+      isFaded: highlight.readThroughId !== current,
       isSelected: highlight.id === selected
     })
   })
 
   async function onready(ready: DocumentViewer): Promise<void> {
     viewer = ready
-    if (props.page) ready.goToPage(props.page)
     outline = await ready.outline()
   }
 
@@ -98,7 +115,7 @@
   }
 
   function selectNeighbour(step: 1 | -1): void {
-    const list = highlights.value.filter(({ anchorState }) => anchorState !== 'orphan')
+    const list = visible.filter(({ anchorState }) => anchorState !== 'orphan')
     if (list.length === 0) return
     const current = list.findIndex(({ id }) => id === selectedId)
     const next = current < 0 ? (step > 0 ? 0 : list.length - 1) : current + step
@@ -204,12 +221,37 @@
     )
   )
 
+  function toggleLayer(id: string): void {
+    hiddenLayers = hiddenLayers.includes(id)
+      ? hiddenLayers.filter((other) => other !== id)
+      : [...hiddenLayers, id]
+  }
+
+  let tracker: SittingTracker | null = null
+  $effect(() => {
+    const readThroughId = currentReadThroughId
+    if (!readThroughId) return
+    const created = new SittingTracker({
+      paperId: props.paperId,
+      readThroughId,
+      save: (sitting) => void window.whylight.reading.saveSitting(sitting)
+    })
+    created.activity(untrack(() => page))
+    tracker = created
+    return () => {
+      tracker = null
+      created.finish()
+    }
+  })
+  const noteActivity = (): void => tracker?.activity(page)
+
   function toggleArea(): void {
     tool = tool === 'area' ? 'select' : 'area'
     pending = null
   }
 </script>
 
+<svelte:window onpointermove={noteActivity} onkeydown={noteActivity} onwheel={noteActivity} />
 <div class="reader" class:dark-pages={pageColors !== null}>
   {#if !isFocused}
     <ReaderToolbar
@@ -255,8 +297,9 @@
         {#key `${file.id} ${pageColors !== null}`}
           <PdfPane
             fileId={file.id}
-            highlights={highlights.value}
+            highlights={visible}
             {styleOf}
+            passage={props.passage}
             {tool}
             {pageColors}
             {onready}
@@ -284,12 +327,23 @@
 
     {#if showsPanel && !isFocused}
       <HighlightPanel
-        highlights={highlights.value}
+        highlights={visible}
+        extras={extras.value}
+        {currentReadThroughId}
         {selectedId}
         onselect={select}
         onmove={({ id }) => startMoving(id)}
         ondelete={({ id }) => void remove(id)}
-      />
+      >
+        {#snippet header()}
+          <LayerBar
+            paperId={props.paperId}
+            {readThroughs}
+            hidden={hiddenLayers}
+            ontoggle={toggleLayer}
+          />
+        {/snippet}
+      </HighlightPanel>
     {/if}
   </div>
 </div>

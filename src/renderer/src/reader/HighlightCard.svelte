@@ -1,21 +1,33 @@
 <script lang="ts">
   import Ellipsis from '@lucide/svelte/icons/ellipsis'
   import type { Highlight } from '../../../shared/entities'
+  import type { HighlightExtras } from '../../../shared/views'
   import AutoTextarea from '../components/AutoTextarea.svelte'
   import ItemHistory from '../components/ItemHistory.svelte'
   import KindIcon from '../components/KindIcon.svelte'
   import { run } from '../stores/history.svelte'
+  import TagInput from '../organize/TagInput.svelte'
   import { kinds } from '../stores/kinds.svelte'
+  import QuestionAnswer from './QuestionAnswer.svelte'
 
   interface Props {
     highlight: Highlight
+    extras?: HighlightExtras
     isSelected: boolean
     isFaded?: boolean
     onselect: () => void
     onmove: () => void
     ondelete: () => void
   }
-  const { highlight, isSelected, isFaded = false, onselect, onmove, ondelete }: Props = $props()
+  const {
+    highlight,
+    extras,
+    isSelected,
+    isFaded = false,
+    onselect,
+    onmove,
+    ondelete
+  }: Props = $props()
 
   let showsHistory = $state(false)
   const kind = $derived(kinds.byId(highlight.kindId))
@@ -58,6 +70,13 @@
     enterSaves
     onsave={(reason) => void run('highlight.update', { id: highlight.id, patch: { reason } })}
   />
+
+  {#if kind.isQuestion}
+    <QuestionAnswer {highlight} answeredBy={extras?.answeredBy ?? null} />
+  {/if}
+  {#if isSelected || extras?.tags.length}
+    <TagInput target="highlight" id={highlight.id} tags={extras?.tags ?? []} />
+  {/if}
 
   <details>
     <summary aria-label="More actions" title="More actions"><Ellipsis size={16} /></summary>

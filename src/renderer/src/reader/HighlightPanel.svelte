@@ -1,15 +1,31 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import type { Highlight } from '../../../shared/entities'
+  import type { HighlightExtras } from '../../../shared/views'
   import HighlightCard from './HighlightCard.svelte'
 
   interface Props {
     highlights: Highlight[]
+    extras: Record<string, HighlightExtras>
+    /** The read-through whose highlights aren't faded. */
+    currentReadThroughId: string | null
     selectedId: string | null
+    /** Above the list. */
+    header: Snippet
     onselect: (highlight: Highlight) => void
     onmove: (highlight: Highlight) => void
     ondelete: (highlight: Highlight) => void
   }
-  const { highlights, selectedId, onselect, onmove, ondelete }: Props = $props()
+  const {
+    highlights,
+    extras,
+    currentReadThroughId,
+    selectedId,
+    header,
+    onselect,
+    onmove,
+    ondelete
+  }: Props = $props()
 
   const placed = $derived(highlights.filter(({ anchorState }) => anchorState !== 'orphan'))
   const orphans = $derived(highlights.filter(({ anchorState }) => anchorState === 'orphan'))
@@ -18,6 +34,8 @@
 {#snippet card(highlight: Highlight)}
   <HighlightCard
     {highlight}
+    extras={extras[highlight.id]}
+    isFaded={highlight.readThroughId !== currentReadThroughId}
     isSelected={highlight.id === selectedId}
     onselect={() => onselect(highlight)}
     onmove={() => onmove(highlight)}
@@ -26,6 +44,7 @@
 {/snippet}
 
 <aside aria-label="Highlights">
+  {@render header()}
   {#if orphans.length > 0}
     <section class="orphans">
       <h2>Not found in this PDF ({orphans.length})</h2>

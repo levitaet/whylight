@@ -1,5 +1,4 @@
 <script lang="ts">
-  import EmptyState from './components/EmptyState.svelte'
   import ImportStatus from './components/ImportStatus.svelte'
   import Sidebar from './components/Sidebar.svelte'
   import Toasts from './components/Toasts.svelte'
@@ -10,19 +9,27 @@
   import { navigation } from './stores/navigation.svelte'
   import { settings } from './stores/settings.svelte'
   import { shortcuts } from './stores/shortcuts.svelte'
+  import { tagNames } from './stores/tag-names.svelte'
   import { toasts } from './stores/toasts.svelte'
   import LibraryView from './views/LibraryView.svelte'
   import PaperView from './views/PaperView.svelte'
   import PersonView from './views/PersonView.svelte'
+  import ProjectsView from './views/ProjectsView.svelte'
+  import ProjectView from './views/ProjectView.svelte'
   import ReaderView from './views/ReaderView.svelte'
+  import SearchView from './views/SearchView.svelte'
   import SettingsView from './views/SettingsView.svelte'
   import TrashView from './views/TrashView.svelte'
   import VenueView from './views/VenueView.svelte'
 
   importer.connect()
-  Promise.all([history.connect(), settings.connect(), kinds.connect(), jobs.connect()]).catch(
-    (error) => toasts.error(error)
-  )
+  Promise.all([
+    history.connect(),
+    settings.connect(),
+    kinds.connect(),
+    jobs.connect(),
+    tagNames.connect()
+  ]).catch((error) => toasts.error(error))
 
   const route = $derived(navigation.route)
   let isDropping = $state(false)
@@ -36,6 +43,12 @@
       { keys: 'Ctrl+Z', label: 'Undo', group: 'Everywhere', run: () => void history.undo() },
       { keys: 'Ctrl+Y', label: 'Redo', group: 'Everywhere', run: () => void history.redo() },
       { keys: 'Ctrl+Shift+Z', label: 'Redo', group: 'Everywhere', run: () => void history.redo() },
+      {
+        keys: 'Ctrl+K',
+        label: 'Search everything',
+        group: 'Everywhere',
+        run: () => navigation.go({ name: 'search' })
+      },
       { keys: 'Alt+Left', label: 'Back', group: 'Everywhere', run: () => navigation.back() },
       { keys: 'Alt+Right', label: 'Forward', group: 'Everywhere', run: () => navigation.forward() }
     ])
@@ -70,10 +83,14 @@
   {#if route.name !== 'reader'}<Sidebar />{/if}
   <main>
     {#if route.name === 'library'}
-      <LibraryView />
+      {#key route}<LibraryView collectionId={route.collectionId} />{/key}
     {:else if route.name === 'reader'}
       {#key route}
-        <ReaderView paperId={route.paperId} highlightId={route.highlightId} page={route.page} />
+        <ReaderView
+          paperId={route.paperId}
+          highlightId={route.highlightId}
+          passage={route.passage}
+        />
       {/key}
     {:else if route.name === 'paper'}
       {#key route}<PaperView paperId={route.paperId} />{/key}
@@ -81,12 +98,16 @@
       {#key route}<PersonView personId={route.personId} />{/key}
     {:else if route.name === 'venue'}
       {#key route}<VenueView venueId={route.venueId} />{/key}
+    {:else if route.name === 'search'}
+      {#key route}<SearchView initial={route.query} />{/key}
+    {:else if route.name === 'projects'}
+      <ProjectsView />
+    {:else if route.name === 'project'}
+      {#key route}<ProjectView projectId={route.projectId} />{/key}
     {:else if route.name === 'trash'}
       <TrashView />
-    {:else if route.name === 'settings'}
-      <SettingsView />
     {:else}
-      <EmptyState title="Nothing here yet" />
+      <SettingsView />
     {/if}
   </main>
 </div>

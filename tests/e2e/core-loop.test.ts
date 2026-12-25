@@ -1,29 +1,16 @@
-import { expect, type Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { existsSync, readdirSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { chooseFiles, importPapers, selectText, test } from './app'
+import { join } from 'node:path'
+import {
+  chooseFiles,
+  fixture,
+  highlightCard as card,
+  highlightWithReason,
+  importPapers,
+  test
+} from './app'
 
-const fixture = (name: string): string => resolve('tests/fixtures', name)
 const QUOTE = 'Readers mark far more than they later use.'
-
-const card = (page: Page, text: string): ReturnType<Page['locator']> =>
-  page.getByRole('complementary', { name: 'Highlights' }).locator('article', { hasText: text })
-
-async function highlightWithReason(
-  page: Page,
-  text: string,
-  key: string,
-  reason: string
-): Promise<void> {
-  await selectText(page, text)
-  await expect(page.getByRole('dialog', { name: 'New highlight' })).toBeVisible()
-  await page.keyboard.press(key)
-  const editor = page.getByRole('dialog', { name: 'Edit highlight' })
-  await expect(editor.getByLabel('Reason')).toBeFocused()
-  await page.keyboard.type(reason)
-  await page.keyboard.press('Enter')
-  await expect(editor).toBeHidden()
-}
 
 test('import, highlight with a reason, undo, and find it all again after a restart', async ({
   launch

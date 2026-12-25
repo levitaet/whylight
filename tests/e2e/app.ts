@@ -7,7 +7,7 @@ import {
 } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 export interface RunningApp {
   app: ElectronApplication
@@ -120,4 +120,27 @@ async function edgeOf(
     },
     { text, edge }
   )
+}
+
+export const fixture = (name: string): string => resolve('tests/fixtures', name)
+
+/** A highlight in the reader's side panel. */
+export const highlightCard = (page: Page, text: string): ReturnType<Page['locator']> =>
+  page.getByRole('complementary', { name: 'Highlights' }).locator('article', { hasText: text })
+
+/** Selects text, picks a kind with its key and writes the reason. */
+export async function highlightWithReason(
+  page: Page,
+  text: string,
+  key: string,
+  reason: string
+): Promise<void> {
+  await selectText(page, text)
+  await expect(page.getByRole('dialog', { name: 'New highlight' })).toBeVisible()
+  await page.keyboard.press(key)
+  const editor = page.getByRole('dialog', { name: 'Edit highlight' })
+  await expect(editor.getByLabel('Reason')).toBeFocused()
+  await page.keyboard.type(reason)
+  await page.keyboard.press('Enter')
+  await expect(editor).toBeHidden()
 }

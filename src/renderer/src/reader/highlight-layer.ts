@@ -1,4 +1,4 @@
-import type { Highlight } from '../../../shared/entities'
+import type { Highlight, PdfRect } from '../../../shared/entities'
 import type { RenderedPage } from './document-viewer'
 
 export interface HighlightStyle {
@@ -8,7 +8,8 @@ export interface HighlightStyle {
   isSelected: boolean
 }
 
-const LAYER_CLASS = 'highlight-layer'
+const HIGHLIGHT_LAYER = 'highlight-layer'
+const PASSAGE_LAYER = 'passage-layer'
 
 /** Draws highlights over a page. Positions are percentages, so zooming needs no redraw. */
 export function drawHighlights(
@@ -16,29 +17,49 @@ export function drawHighlights(
   highlights: readonly Highlight[],
   styleOf: (highlight: Highlight) => HighlightStyle
 ): void {
-  const layer = document.createElement('div')
-  layer.className = LAYER_CLASS
-  for (const highlight of highlights) {
-    if (highlight.anchorState === 'orphan') continue
+  const marks = highlights.flatMap((highlight) => {
+    if (highlight.anchorState === 'orphan') return []
     const { color, isFaded, isSelected } = styleOf(highlight)
-    for (const rect of rectsOn(highlight, page.number)) {
-      const [x0, y0] = page.viewport.convertToViewportPoint(rect[0], rect[1])
-      const [x1, y1] = page.viewport.convertToViewportPoint(rect[2], rect[3])
-      const { width, height } = page.viewport
-      const mark = document.createElement('div')
-      mark.className = `mark ${highlight.type}`
+    return rectsOn(highlight, page.number).map((rect) => {
+      const mark = createMark(page, rect)
+      mark.classList.add(highlight.type)
       mark.classList.toggle('faded', isFaded)
       mark.classList.toggle('selected', isSelected)
       mark.style.setProperty('--color', color)
-      mark.style.left = percent(Math.min(x0, x1) / width)
-      mark.style.top = percent(Math.min(y0, y1) / height)
-      mark.style.width = percent(Math.abs(x1 - x0) / width)
-      mark.style.height = percent(Math.abs(y1 - y0) / height)
-      layer.append(mark)
-    }
-  }
-  page.element.querySelector(`.${LAYER_CLASS}`)?.remove()
-  page.element.append(layer)
+      return mark
+    })
+  })
+  replaceLayer(page, HIGHLIGHT_LAYER, marks)
+}
+
+/** Underlines text the reader was opened for. It is not a highlight and is never saved. */
+export function drawPassage(page: RenderedPage, rects: readonly PdfRect[]): void {
+  const marks = rects.map((rect) => {
+    const mark = createMark(page, rect)
+    mark.classList.add('passage')
+    return mark
+  })
+  replaceLayer(page, PASSAGE_LAYER, marks)
+}
+
+function createMark({ viewport }: RenderedPage, rect: PdfRect): HTMLElement {
+  const [x0, y0] = viewport.convertToViewportPoint(rect[0], rect[1])
+  const [x1, y1] = viewport.convertToViewportPoint(rect[2], rect[3])
+  const mark = document.createElement('div')
+  mark.className = 'mark'
+  mark.style.left = percent(Math.min(x0, x1) / viewport.width)
+  mark.style.top = percent(Math.min(y0, y1) / viewport.height)
+  mark.style.width = percent(Math.abs(x1 - x0) / viewport.width)
+  mark.style.height = percent(Math.abs(y1 - y0) / viewport.height)
+  return mark
+}
+
+function replaceLayer({ element }: RenderedPage, name: string, marks: HTMLElement[]): void {
+  const layer = document.createElement('div')
+  layer.className = `mark-layer ${name}`
+  layer.append(...marks)
+  element.querySelector(`.${name}`)?.remove()
+  element.append(layer)
 }
 
 /**
@@ -64,7 +85,7 @@ export function highlightAt(
   return hits[0]?.highlight ?? null
 }
 
-const rectsOn = (highlight: Highlight, page: number): Highlight['anchors'][number]['rects'] =>
+const rectsOn = (highlight: Highlight, page: number): PdfRect[] =>
   highlight.anchors.filter((anchor) => anchor.page === page).flatMap(({ rects }) => rects)
 
 const percent = (fraction: number): string => `${(fraction * 100).toFixed(3)}%`
