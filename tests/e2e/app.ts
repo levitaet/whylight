@@ -143,11 +143,20 @@ async function edgeOf(
   await item.waitFor()
   return item.evaluate(
     (element, { text, edge }) => {
-      const node = element.firstChild as Text
-      const at = node.data.indexOf(text) + (edge === 'start' ? 0 : text.length)
+      const letters = [
+        ...(function* (): Generator<[Text, number]> {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+          while (walker.nextNode()) {
+            const node = walker.currentNode as Text
+            for (let index = 0; index < node.length; index++) yield [node, index]
+          }
+        })()
+      ]
+      const first = element.textContent!.indexOf(text)
+      const [node, index] = letters[edge === 'start' ? first : first + text.length - 1]
       const range = document.createRange()
-      range.setStart(node, Math.max(0, at - (edge === 'start' ? 0 : 1)))
-      range.setEnd(node, at + (edge === 'start' ? 1 : 0))
+      range.setStart(node, index)
+      range.setEnd(node, index + 1)
       const box = range.getBoundingClientRect()
       return { x: edge === 'start' ? box.left + 0.5 : box.right - 0.5, y: box.top + box.height / 2 }
     },

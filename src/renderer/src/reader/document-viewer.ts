@@ -6,9 +6,15 @@ import type {
   PDFViewer
 } from 'pdfjs-dist/web/pdf_viewer.mjs'
 import type { PdfRect } from '../../../shared/entities'
-import { TEXT_CONTENT_OPTIONS, type PageTextItem } from '../../../shared/page-text'
+import {
+  TEXT_CONTENT_OPTIONS,
+  type LetterWidths,
+  type PageTextItem
+} from '../../../shared/page-text'
 import type { ReadingPosition } from '../../../shared/views'
-import { loadDocument, viewerModule } from './pdfjs'
+import { alignText } from './align-text'
+import { loadLetterWidths } from './letter-widths'
+import { loadDocument, OPS, viewerModule } from './pdfjs'
 
 /** What Whylight needs to know about a page that is on screen. */
 export interface RenderedPage {
@@ -58,6 +64,7 @@ export class DocumentViewer {
   private loadingTask: PDFDocumentLoadingTask | null = null
   private document: PDFDocumentProxy | null = null
   private readonly textItems = new Map<number, PageTextItem[]>()
+  private readonly letterWidths = new Map<number, Map<string, LetterWidths>>()
 
   private constructor(
     private readonly container: HTMLDivElement,
@@ -165,6 +172,8 @@ export class DocumentViewer {
 
   closeSearch(): void {
     this.bus.dispatch('findbarclose', { source: this })
+    // Marking the matches replaced the text of their lines.
+    for (const { number } of this.renderedPages()) this.alignPage(number)
   }
 
   async outline(): Promise<OutlineEntry[]> {
@@ -203,6 +212,8 @@ export class DocumentViewer {
       await this.loadTextItems(pageNumber)
       const page = this.renderedPage(pageNumber)
       if (page) events.pageRendered(page)
+      await this.loadLetterWidths(pageNumber)
+      this.alignPage(pageNumber)
     })
     bus.on('pagechanging', ({ pageNumber }: { pageNumber: number }) =>
       events.pageChanged(pageNumber)
@@ -227,6 +238,18 @@ export class DocumentViewer {
     const page = await this.document?.getPage(pageNumber)
     const content = await page?.getTextContent(TEXT_CONTENT_OPTIONS)
     this.textItems.set(pageNumber, content?.items.filter((item) => 'str' in item) ?? [])
+  }
+
+  private async loadLetterWidths(pageNumber: number): Promise<void> {
+    if (this.letterWidths.has(pageNumber)) return
+    const page = await this.document?.getPage(pageNumber)
+    if (page) this.letterWidths.set(pageNumber, await loadLetterWidths(page, OPS))
+  }
+
+  private alignPage(pageNumber: number): void {
+    const page = this.renderedPage(pageNumber)
+    const widths = this.letterWidths.get(pageNumber)
+    if (page && widths) alignText(page.textDivs, page.items, widths)
   }
 
   private renderedPage(number: number): RenderedPage | null {

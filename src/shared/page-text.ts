@@ -7,7 +7,12 @@ export interface PageTextItem {
   /** [a, b, c, d, x, y]: position and size of the text in PDF points. */
   transform: number[]
   width: number
+  /** pdf.js's id of the font. */
+  fontName?: string
 }
+
+/** The width of each letter of a font, in thousandths of the font size. */
+export type LetterWidths = ReadonlyMap<string, number>
 
 export interface PageText {
   text: string
@@ -79,17 +84,43 @@ const widthOf = new Map<string, number>(
   )
 )
 
+const typicalWidth = (letter: string): number => widthOf.get(letter) ?? 500
+
 /**
  * Where each letter begins, from 0 to 1, and where the last one ends. A PDF only gives the width of
  * the whole piece of text, so this is an estimate.
  */
 function letterEdges(text: string): number[] {
+  return edgesOf(text.split('').map(typicalWidth))
+}
+
+/** Wider or narrower spaces than these, in thousandths, mean the letters were stretched too. */
+const SPACE_LIMITS = [80, 1500] as const
+
+/** Like `letterEdges`, but exact when the widths of the font's letters are known. */
+export function measuredLetterEdges(
+  { str, transform, width }: Pick<PageTextItem, 'str' | 'transform' | 'width'>,
+  widths: LetterWidths
+): number[] {
+  const letters = str.split('').map((letter) => widths.get(letter) ?? typicalWidth(letter))
+  const isSpace = str.split('').map((letter) => letter === ' ')
+  const spaces = isSpace.filter(Boolean).length
+  // Justified text only stretches its spaces, so they share whatever the letters leave over.
+  const size = Math.hypot(transform[0], transform[1])
+  const rest = letters.reduce(
+    (sum, letter, index) => (isSpace[index] ? sum : sum - letter),
+    (width / size) * 1000
+  )
+  const space = rest / spaces
+  if (spaces === 0 || space < SPACE_LIMITS[0] || space > SPACE_LIMITS[1]) return edgesOf(letters)
+  return edgesOf(letters.map((letter, index) => (isSpace[index] ? space : letter)))
+}
+
+function edgesOf(widths: readonly number[]): number[] {
   const edges = [0]
-  for (let index = 0; index < text.length; index++) {
-    edges.push(edges[index] + (widthOf.get(text[index]) ?? 500))
-  }
-  const total = edges[text.length]
-  return edges.map((edge) => edge / total)
+  for (const width of widths) edges.push(edges[edges.length - 1] + width)
+  const total = edges[widths.length]
+  return edges.map((edge) => (total > 0 ? edge / total : 0))
 }
 
 /** The text of the characters whose centers are in a box, line by line. */

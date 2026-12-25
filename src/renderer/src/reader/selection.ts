@@ -13,7 +13,8 @@ export function placementOfSelection(
   rendered: readonly RenderedPage[]
 ): HighlightPlacement | null {
   if (selection.rangeCount === 0 || selection.isCollapsed) return null
-  const range = selection.getRangeAt(0)
+  const range = withoutOuterSpaces(selection.getRangeAt(0))
+  if (range.collapsed) return null
   const pages = rendered
     .filter(({ element }) => range.intersectsNode(element))
     .map((page) => ({ ...page, ...buildPageText(page.items) }))
@@ -28,6 +29,38 @@ export function placementOfSelection(
     parts.map(({ anchor }) => anchor),
     (page) => texts.get(page)!
   )
+}
+
+/** Selecting by word also takes the space after it, which nobody means to highlight. */
+function withoutOuterSpaces(selected: Range): Range {
+  const range = selected.cloneRange()
+  const texts = textNodesIn(range)
+  const isBlank = (node: Text, index: number): boolean => /\s/.test(node.data[index])
+  for (const node of texts) {
+    let start = node === range.startContainer ? range.startOffset : 0
+    while (start < node.length && isBlank(node, start)) start++
+    range.setStart(node, start)
+    if (start < node.length) break
+  }
+  for (const node of texts.reverse()) {
+    let end = node === range.endContainer ? range.endOffset : node.length
+    while (end > 0 && isBlank(node, end - 1)) end--
+    range.setEnd(node, end)
+    if (end > 0 || range.collapsed) break
+  }
+  return range
+}
+
+function textNodesIn(range: Range): Text[] {
+  const root = range.commonAncestorContainer
+  if (root instanceof Text) return [root]
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const nodes: Text[] = []
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text
+    if (node.length > 0 && range.intersectsNode(node)) nodes.push(node)
+  }
+  return nodes
 }
 
 /** An area has no text of its own. Its offset only gives it a place in reading order. */
