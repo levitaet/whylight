@@ -3,7 +3,7 @@ import { basename } from 'node:path'
 import type { LibraryFile, Paper } from '../../shared/entities'
 import type { AttachSummary, ImportOutcome, ImportProgress } from '../../shared/import'
 import type { CommandBus } from '../commands/command-bus'
-import { importPapers } from '../commands/file-commands'
+import { attachNotes, importPapers } from '../commands/file-commands'
 import { displayTitle } from '../db/queries/papers'
 import { decodeRow } from '../db/row-codec'
 import type { PdfReader } from '../pdf/pdf-reader'
@@ -73,6 +73,18 @@ export class ImportService {
   /** The user said it's another copy of this paper. */
   async attachTo(paperId: string, path: string): Promise<AttachSummary> {
     return this.deps.relinker.attach(paperId, await readCandidate(this.deps.reader, path))
+  }
+
+  /** Handwritten notes, such as a PDF exported from Goodnotes. */
+  async attachNotes(paperId: string, path: string): Promise<LibraryFile> {
+    const { bus, folder, matcher, pageTexts, reader } = this.deps
+    const known = matcher.fileWithHash(await sha256Of(path))
+    if (known) throw new Error('This PDF is already in your library')
+    const { file, analysis } = await readCandidate(reader, path)
+    const fileName = await folder.add(path, file.originalName, 'notes')
+    const added = bus.execute(attachNotes, { paperId, file: { ...file, fileName } })
+    pageTexts.save(added.id, analysis.pages)
+    return added
   }
 
   private async decide(path: string, seenHashes: Set<string>): Promise<Decision> {

@@ -4,6 +4,10 @@ import type {
   CustomField,
   Highlight,
   HighlightKind,
+  LibraryFile,
+  LinkType,
+  Matrix,
+  ReportTemplate,
   Project,
   SavedSearch,
   UserTable
@@ -11,6 +15,7 @@ import type {
 import type { AttachSummary, ImportOutcome, ImportProgress } from './import'
 import type { Job } from './jobs'
 import type { CandidateList, FieldAlternative, SourceId } from './metadata'
+import type { ClipView, LinkView, MatrixView, PaperGraph, ReportOptions } from './research'
 import type { SearchHit, SearchQuery, SearchResults } from './search'
 import type { Settings } from './settings'
 import type {
@@ -67,6 +72,9 @@ export interface WhylightServices {
     importSeparately(path: string): Promise<string>
     attachTo(paperId: string, path: string): Promise<AttachSummary>
     switchFile(fileId: string): Promise<AttachSummary>
+    /** Asks for a PDF of handwritten notes and adds it. Null when the user cancels. */
+    attachNotes(paperId: string): Promise<LibraryFile | null>
+    file(fileId: string): Promise<LibraryFile>
     readPdf(fileId: string): Promise<Uint8Array>
     showInFolder(fileId: string): Promise<void>
   }
@@ -124,6 +132,23 @@ export interface WhylightServices {
     saveSitting(sitting: Sitting): Promise<void>
     sittings(paperId: string): Promise<Sitting[]>
   }
+  research: {
+    links(paperId: string): Promise<LinkView[]>
+    linkTypes(): Promise<LinkType[]>
+    projectGraph(projectId: string): Promise<PaperGraph>
+    matrices(): Promise<Matrix[]>
+    matrix(id: string): Promise<MatrixView>
+    clips(paperId: string): Promise<ClipView[]>
+    templates(): Promise<ReportTemplate[]>
+  }
+  /** Each `save` asks where, and resolves to the path, or null when the user cancels. */
+  exports: {
+    previewReport(paperId: string, templateId: string): Promise<string>
+    saveReport(options: ReportOptions): Promise<string | null>
+    bibtex(paperIds: string[]): Promise<string>
+    saveBibtex(paperIds: string[], name: string): Promise<string | null>
+    saveMatrix(matrixId: string): Promise<string | null>
+  }
   trash: {
     list(): Promise<TrashItem[]>
   }
@@ -179,6 +204,8 @@ export const SERVICE_METHODS: MethodNames = {
     importSeparately: true,
     attachTo: true,
     switchFile: true,
+    attachNotes: true,
+    file: true,
     readPdf: true,
     showInFolder: true
   },
@@ -197,6 +224,22 @@ export const SERVICE_METHODS: MethodNames = {
   },
   search: { query: true, hitsOf: true, random: true, saved: true },
   reading: { position: true, savePosition: true, saveSitting: true, sittings: true },
+  research: {
+    links: true,
+    linkTypes: true,
+    projectGraph: true,
+    matrices: true,
+    matrix: true,
+    clips: true,
+    templates: true
+  },
+  exports: {
+    previewReport: true,
+    saveReport: true,
+    bibtex: true,
+    saveBibtex: true,
+    saveMatrix: true
+  },
   trash: { list: true },
   backup: { create: true, choose: true, restore: true },
   history: { undo: true, redo: true, state: true, ofItem: true },

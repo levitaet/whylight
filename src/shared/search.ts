@@ -46,6 +46,8 @@ export interface Passage {
 export interface PageHit {
   type: 'page'
   fileId: string
+  /** From a PDF of handwritten notes instead of the paper. */
+  isHandwritten: boolean
   passage: Passage
   excerpt: TextPart[]
 }
@@ -96,6 +98,17 @@ export interface SearchResults {
   highlightCount: number
   facets: Facet[]
   corrections: Correction[]
+  /**
+   * PDFs of handwritten notes to look through by eye. Filled only when little was found, because
+   * handwriting is often recognized wrongly.
+   */
+  notesToCheck: NotesFile[]
+}
+
+export interface NotesFile {
+  fileId: string
+  name: string
+  paperTitle: string
 }
 
 export const hasFilters = ({ filters }: SearchQuery): boolean =>

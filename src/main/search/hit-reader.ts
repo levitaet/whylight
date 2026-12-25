@@ -141,12 +141,18 @@ export class HitReader {
       matches.every,
       found.map(({ rowId }) => rowId)
     )
-    const hits = found.flatMap(({ rowId, fileId, paperId, page }) => {
+    const hits = found.flatMap(({ rowId, fileId, paperId, page, isHandwritten }) => {
       const text = readMarks(marked.get(rowId) ?? '')
       const range = bestPassage(text)
       if (!range) return []
       const excerpt = excerptAround(text, range)
-      const hit: PageHit = { type: 'page', fileId, passage: { page, ...range }, excerpt }
+      const hit: PageHit = {
+        type: 'page',
+        fileId,
+        isHandwritten,
+        passage: { page, ...range },
+        excerpt
+      }
       return [{ paperId, hit }]
     })
     return new Map(

@@ -13,8 +13,7 @@ const EDITABLE = [
   'recommendedBy',
   'whyNow',
   'historicalContext',
-  'authorOrder',
-  'citationKey'
+  'authorOrder'
 ] as const
 
 export const updatePapers: Command<CommandInput<'paper.update'>, null> = {

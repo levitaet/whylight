@@ -5,6 +5,7 @@ import type {
   CustomValue,
   Note,
   Project,
+  ReportTemplate,
   SavedSearch,
   Tag
 } from '../../../shared/entities'
@@ -125,4 +126,14 @@ export function getPaperExtras(db: Database, paperId: string): PaperExtras {
         .all(paperId)
     )
   return { values: ofPaper<CustomValue>('custom_values'), notes: ofPaper<Note>('notes') }
+}
+
+export function listReportTemplates(db: Database): ReportTemplate[] {
+  return decodeRows(
+    db
+      .prepare(
+        'SELECT * FROM report_templates WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE'
+      )
+      .all()
+  )
 }

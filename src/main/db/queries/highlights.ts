@@ -1,7 +1,8 @@
 import type { Database } from 'better-sqlite3'
-import type { Highlight, HighlightKind, LinkEndType } from '../../../shared/entities'
+import type { Highlight, HighlightKind } from '../../../shared/entities'
 import type { HighlightExtras, HighlightInPaper } from '../../../shared/views'
 import { decodeRows } from '../row-codec'
+import { describeItems } from './items'
 import { PAPER_TITLE } from './papers'
 
 export function listHighlights(db: Database, paperId: string): Highlight[] {
@@ -55,23 +56,15 @@ export function listHighlightExtras(
 
   const answers = db
     .prepare(
-      `SELECT l.to_id AS id, l.from_type AS type, l.from_id AS answerId, a.paper_id AS answerPaperId,
-         CASE l.from_type WHEN 'highlight' THEN a.quote_exact ELSE
-           (SELECT ${PAPER_TITLE} FROM papers p WHERE p.id = l.from_id) END AS label
-       FROM links l
+      `SELECT l.to_id AS id, l.from_id AS answerId FROM links l
        JOIN highlights h ON h.id = l.to_id AND h.paper_id = ?
-       LEFT JOIN highlights a ON l.from_type = 'highlight' AND a.id = l.from_id
-       WHERE l.type_id = 'link-answers' AND l.to_type = 'highlight' AND l.deleted_at IS NULL`
+       WHERE l.type_id = 'link-answers' AND l.deleted_at IS NULL`
     )
-    .all(paperId) as {
-    id: string
-    type: LinkEndType
-    answerId: string
-    answerPaperId: string | null
-    label: string
-  }[]
-  for (const { id, type, answerId, answerPaperId, label } of answers) {
-    extrasOf(id).answeredBy = { type, id: answerId, paperId: answerPaperId ?? answerId, label }
-  }
+    .all(paperId) as { id: string; answerId: string }[]
+  const items = describeItems(
+    db,
+    answers.map(({ answerId }) => answerId)
+  )
+  for (const { id, answerId } of answers) extrasOf(id).answeredBy = items.get(answerId) ?? null
   return extras
 }

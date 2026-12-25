@@ -8,6 +8,9 @@ import {
   listHighlights,
   listProjectHighlights
 } from '../db/queries/highlights'
+import { getFile, listClips } from '../db/queries/clips'
+import { getProjectGraph, listLinks, listLinkTypes } from '../db/queries/links'
+import { getMatrix, listMatrices } from '../db/queries/matrix'
 import { itemHistory } from '../db/queries/history'
 import {
   getMemberships,
@@ -16,6 +19,7 @@ import {
   listCollections,
   listCustomFields,
   listProjects,
+  listReportTemplates,
   listSavedSearches,
   listTags
 } from '../db/queries/organize'
@@ -23,6 +27,7 @@ import { getPaper, listPapers } from '../db/queries/papers'
 import { getPerson, getVenue, listPeople, listVenues } from '../db/queries/profiles'
 import { listTrash } from '../db/queries/trash'
 import type { Dialogs } from '../dialogs'
+import type { ExportService } from '../export/export-service'
 import type { JobQueue } from '../jobs/job-queue'
 import type { PendingWork } from '../jobs/pending-work'
 import type { ImportService } from '../library/import-service'
@@ -50,6 +55,7 @@ export interface ServiceDependencies {
   positions: ReadingPositionStore
   sittings: SittingStore
   search: SearchService
+  exporter: ExportService
   backups: BackupService
   dialogs: Dialogs
   appInfo: () => AppInfo
@@ -60,7 +66,7 @@ export interface ServiceDependencies {
 /** Maps the API contract to the code that does the work. No logic of its own belongs here. */
 export function createServices(deps: ServiceDependencies): ServiceHandlers {
   const { db, bus, settings, folder, importer, relinker, positions, backups, dialogs } = deps
-  const { metadata, queue, pendingWork, search, sittings } = deps
+  const { metadata, queue, pendingWork, search, sittings, exporter } = deps
   const isMissing = (fileName: string): boolean => !folder.has(fileName)
   const pathOfFile = (fileId: string): string => {
     const fileName = db.prepare('SELECT file_name FROM files WHERE id = ?').pluck().get(fileId)
@@ -81,6 +87,11 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
       importSeparately: (path) => importer.importSeparately(path),
       attachTo: (paperId, path) => importer.attachTo(paperId, path),
       switchFile: (fileId) => relinker.switchTo(fileId),
+      async attachNotes(paperId) {
+        const path = await dialogs.chooseNotes()
+        return path ? importer.attachNotes(paperId, path) : null
+      },
+      file: (fileId) => getFile(db, fileId),
       readPdf: (fileId) => readFile(pathOfFile(fileId)),
       showInFolder: (fileId) => dialogs.showInFolder(pathOfFile(fileId))
     },
@@ -129,6 +140,22 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
       savePosition: (fileId, position) => positions.save(fileId, position),
       saveSitting: (sitting) => sittings.save(sitting),
       sittings: (paperId) => sittings.list(paperId)
+    },
+    research: {
+      links: (paperId) => listLinks(db, paperId),
+      linkTypes: () => listLinkTypes(db),
+      projectGraph: (projectId) => getProjectGraph(db, projectId),
+      matrices: () => listMatrices(db),
+      matrix: (id) => getMatrix(db, id, (query) => search.paperIds(query)),
+      clips: (paperId) => listClips(db, paperId),
+      templates: () => listReportTemplates(db)
+    },
+    exports: {
+      previewReport: (paperId, templateId) => exporter.previewReport(paperId, templateId),
+      saveReport: (options) => exporter.saveReport(options),
+      bibtex: (paperIds) => exporter.bibtex(paperIds),
+      saveBibtex: (paperIds, name) => exporter.saveBibtex(paperIds, name),
+      saveMatrix: (matrixId) => exporter.saveMatrix(matrixId)
     },
     trash: {
       list: () => listTrash(db)

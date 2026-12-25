@@ -1,5 +1,12 @@
 import type { Database } from 'better-sqlite3'
-import type { SearchGroup, SearchHit, SearchQuery, SearchResults } from '../../shared/search'
+import type {
+  NotesFile,
+  SearchGroup,
+  SearchHit,
+  SearchQuery,
+  SearchResults
+} from '../../shared/search'
+import { PAPER_TITLE } from '../db/queries/papers'
 import { FacetFilter, type Item } from './facet-filter'
 import { HitReader, type PaperMatch } from './hit-reader'
 import { TextIndex } from './text-index'
@@ -8,6 +15,8 @@ import { parseTerms } from './text-query'
 import { Vocabulary } from './vocabulary'
 
 const DEFAULT_LIMIT = 40
+/** With this many or fewer, the search may have missed something. */
+const FEW_PAPERS = 2
 /** Enough to recognize a paper by. The rest is one click away. */
 const HITS_PER_PAPER = { highlights: 5, pages: 2 }
 
@@ -37,8 +46,14 @@ export class SearchService {
       paperCount: papers.length,
       highlightCount: papers.reduce((sum, { highlightIds }) => sum + highlightIds.length, 0),
       facets: filter.count(candidates),
-      corrections: matches?.query.corrections ?? []
+      corrections: matches?.query.corrections ?? [],
+      notesToCheck: matches && papers.length <= FEW_PAPERS ? this.notesFiles() : []
     }
+  }
+
+  /** All papers that match, for comparisons that follow a saved search. */
+  paperIds(query: SearchQuery): string[] {
+    return this.select(query).papers.map(({ paperId }) => paperId)
   }
 
   /** Every hit in one paper. */
@@ -55,6 +70,16 @@ export class SearchService {
       highlightIds.map((highlightId) => ({ paperId, highlightId }))
     )
     return all[Math.floor(Math.random() * all.length)] ?? null
+  }
+
+  private notesFiles(): NotesFile[] {
+    return this.db
+      .prepare(
+        `SELECT f.id AS fileId, f.original_name AS name, ${PAPER_TITLE} AS paperTitle
+         FROM files f JOIN papers p ON p.id = f.paper_id AND p.deleted_at IS NULL
+         WHERE f.kind = 'notes' AND f.deleted_at IS NULL ORDER BY f.created_at DESC`
+      )
+      .all() as NotesFile[]
   }
 
   private select({ text, filters }: SearchQuery): Selection {
