@@ -26,6 +26,14 @@ const NEW_AUTHOR = {
   isEqualContribution: false
 }
 
+function addTag({ run, db, paperId }: FilledLibrary, name: string): string {
+  run('tag.set', { name, target: 'paper', ids: [paperId], isTagged: true })
+  return db.prepare('SELECT id FROM tags WHERE name = ?').pluck().get(name) as string
+}
+
+const addField = (run: FilledLibrary['run']): string =>
+  run('field.create', { name: 'Sample size', type: 'number', options: [] }).id
+
 function addPeople({ run, db, paperId }: FilledLibrary): string[] {
   const authors = ['Ada Moreno', 'A. Moreno'].map((name) => ({ ...NEW_AUTHOR, name }))
   run('metadata.edit', { paperId, authors })
@@ -63,6 +71,72 @@ const INPUTS: { [N in CommandName]: (library: FilledLibrary) => CommandInput<N> 
     const [keepId, mergeId] = addVenues(library)
     return { keepId, mergeId }
   },
+  'project.create': () => ({ name: 'Thesis' }),
+  'project.update': ({ run }) => ({
+    id: run('project.create', { name: 'Thesis' }).id,
+    patch: { status: 'archived' }
+  }),
+  'project.remove': ({ run }) => ({ id: run('project.create', { name: 'Thesis' }).id }),
+  'project.setPapers': ({ run, paperId }) => ({
+    projectId: run('project.create', { name: 'Thesis' }).id,
+    paperIds: [paperId],
+    isMember: true
+  }),
+  'collection.create': () => ({ name: 'Methods', parentId: null }),
+  'collection.update': ({ run }) => ({
+    id: run('collection.create', { name: 'Methods', parentId: null }).id,
+    patch: { name: 'Methodology' }
+  }),
+  'collection.remove': ({ run }) => {
+    const { id } = run('collection.create', { name: 'Methods', parentId: null })
+    run('collection.create', { name: 'Inside', parentId: id })
+    return { id }
+  },
+  'collection.setPapers': ({ run, paperId }) => ({
+    collectionId: run('collection.create', { name: 'Methods', parentId: null }).id,
+    paperIds: [paperId],
+    isMember: true
+  }),
+  'tag.set': ({ highlightId }) => ({
+    name: 'method/graphs',
+    target: 'highlight',
+    ids: [highlightId],
+    isTagged: true
+  }),
+  'tag.update': (library) => ({ id: addTag(library, 'old'), patch: { name: 'new' } }),
+  'tag.remove': (library) => ({ id: addTag(library, 'old') }),
+  'field.create': () => ({ name: 'Sample size', type: 'number', options: [] }),
+  'field.update': ({ run }) => ({ id: addField(run), patch: { name: 'N' } }),
+  'field.remove': ({ run }) => ({ id: addField(run) }),
+  'field.setValue': ({ run, paperId, highlightId }) => ({
+    fieldId: addField(run),
+    paperIds: [paperId],
+    value: 40,
+    highlightId
+  }),
+  'kind.create': () => ({ name: 'Dataset', icon: 'flag', color: '#888888', hint: 'Its size' }),
+  'kind.update': () => ({ id: 'kind-idea', patch: { shortcut: '1' } }),
+  'question.answer': ({ highlightId, paperId }) => ({
+    highlightId,
+    status: 'answered',
+    answer: 'Because of attention',
+    answeredBy: { type: 'paper', id: paperId }
+  }),
+  'readThrough.start': ({ paperId }) => ({ paperId, purpose: 'Check the method' }),
+  'readThrough.update': ({ db }) => ({
+    id: db.prepare('SELECT id FROM read_throughs').pluck().get() as string,
+    patch: { takeaway: 'Reasons matter' }
+  }),
+  'note.create': ({ paperId }) => ({ paperId, body: 'Compare with the tides paper' }),
+  'note.update': ({ run, paperId }) => ({
+    id: run('note.create', { paperId, body: 'First' }).id,
+    patch: { body: 'Second' }
+  }),
+  'note.remove': ({ run, paperId }) => ({ id: run('note.create', { paperId, body: 'First' }).id }),
+  'search.save': () => ({ name: 'Questions', query: { text: '', filters: { year: ['2020'] } } }),
+  'search.remove': ({ run }) => ({
+    id: run('search.save', { name: 'All', query: { text: 'a', filters: {} } }).id
+  }),
   'highlight.create': ({ row, highlightId }) => row('highlights', highlightId),
   'highlight.update': ({ highlightId }) => ({ id: highlightId, patch: { reason: 'New' } }),
   'highlight.place': ({ row, highlightId }) => ({

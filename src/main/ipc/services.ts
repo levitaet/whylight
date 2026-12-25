@@ -2,8 +2,23 @@ import type { Database } from 'better-sqlite3'
 import { readFile } from 'node:fs/promises'
 import type { CommandBus } from '../commands/command-bus'
 import type { BackupService } from '../backup/backup-service'
-import { listHighlightKinds, listHighlights } from '../db/queries/highlights'
+import {
+  listHighlightExtras,
+  listHighlightKinds,
+  listHighlights,
+  listProjectHighlights
+} from '../db/queries/highlights'
 import { itemHistory } from '../db/queries/history'
+import {
+  getMemberships,
+  getPaperExtras,
+  getProject,
+  listCollections,
+  listCustomFields,
+  listProjects,
+  listSavedSearches,
+  listTags
+} from '../db/queries/organize'
 import { getPaper, listPapers } from '../db/queries/papers'
 import { getPerson, getVenue, listPeople, listVenues } from '../db/queries/profiles'
 import { listTrash } from '../db/queries/trash'
@@ -15,6 +30,8 @@ import type { LibraryFolder } from '../library/library-folder'
 import type { Relinker } from '../library/relinker'
 import type { MetadataService } from '../metadata/metadata-service'
 import type { ReadingPositionStore } from '../reading-position-store'
+import type { SearchService } from '../search/search-service'
+import type { SittingStore } from '../sitting-store'
 import type { SettingsStore } from '../settings-store'
 import type { AppInfo } from '../../shared/api'
 import type { ImportProgress } from '../../shared/import'
@@ -31,6 +48,8 @@ export interface ServiceDependencies {
   queue: JobQueue
   pendingWork: PendingWork
   positions: ReadingPositionStore
+  sittings: SittingStore
+  search: SearchService
   backups: BackupService
   dialogs: Dialogs
   appInfo: () => AppInfo
@@ -41,7 +60,7 @@ export interface ServiceDependencies {
 /** Maps the API contract to the code that does the work. No logic of its own belongs here. */
 export function createServices(deps: ServiceDependencies): ServiceHandlers {
   const { db, bus, settings, folder, importer, relinker, positions, backups, dialogs } = deps
-  const { metadata, queue, pendingWork } = deps
+  const { metadata, queue, pendingWork, search, sittings } = deps
   const isMissing = (fileName: string): boolean => !folder.has(fileName)
   const pathOfFile = (fileId: string): string => {
     const fileName = db.prepare('SELECT file_name FROM files WHERE id = ?').pluck().get(fileId)
@@ -86,11 +105,30 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
     },
     highlights: {
       list: (paperId) => listHighlights(db, paperId),
-      kinds: () => listHighlightKinds(db)
+      kinds: () => listHighlightKinds(db),
+      extras: (paperId) => listHighlightExtras(db, paperId),
+      ofProject: (projectId) => listProjectHighlights(db, projectId)
+    },
+    organize: {
+      projects: () => listProjects(db),
+      project: (id) => getProject(db, id),
+      collections: () => listCollections(db),
+      tags: () => listTags(db),
+      fields: () => listCustomFields(db),
+      memberships: (paperIds) => getMemberships(db, paperIds),
+      paperExtras: (paperId) => getPaperExtras(db, paperId)
+    },
+    search: {
+      query: (query, limit) => search.search(query, limit),
+      hitsOf: (query, paperId) => search.hitsOf(query, paperId),
+      random: (query) => search.random(query),
+      saved: () => listSavedSearches(db)
     },
     reading: {
       position: (fileId) => positions.get(fileId),
-      savePosition: (fileId, position) => positions.save(fileId, position)
+      savePosition: (fileId, position) => positions.save(fileId, position),
+      saveSitting: (sitting) => sittings.save(sitting),
+      sittings: (paperId) => sittings.list(paperId)
     },
     trash: {
       list: () => listTrash(db)

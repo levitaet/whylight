@@ -1,9 +1,7 @@
 import { expect, type Page } from '@playwright/test'
-import { resolve } from 'node:path'
-import { answerRequests, importPapers, test } from './app'
+import { answerRequests, fixture, importPapers, test } from './app'
 
 const TITLE = 'Lanterns in the Margin: Why Readers Forget Their Own Annotations'
-const fixture = (name: string): string => resolve('tests/fixtures', name)
 
 const work = (title: string, rest: object = {}): object => ({
   DOI: '10.5555/lanterns.2026.1',

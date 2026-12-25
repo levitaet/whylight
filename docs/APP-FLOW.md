@@ -68,6 +68,20 @@ The reasons are in [decision 0007](decisions/0007-metadata-merging.md).
 
 Step 2 is one command and step 3 another, so Ctrl+Z first clears the reason, then removes the highlight.
 
+## Finding it again
+
+```mermaid
+flowchart LR
+  Words[Words] --> Known{In the library?}
+  Known -->|no| Similar[Use similar words, and say so]
+  Known -->|yes| Match[Titles, authors, highlights,<br/>reasons, notes, pages]
+  Similar --> Match
+  Match --> Filter[Filters: kind, project, tag, ...]
+  Filter --> Results[Papers with their hits]
+  Results --> Highlight[Highlight: opens it]
+  Results --> Page[Page text: opens and marks it]
+```
+
 ## Every change
 
 ```mermaid

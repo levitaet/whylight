@@ -177,4 +177,6 @@ the log by entity, which gives each item its history.
 - `page_texts` holds the text of each PDF page, indexed by `page_texts_fts`.
 - `search_docs` holds what you wrote or would look up (titles, authors, highlights, reasons, notes,
   handwriting), indexed by `search_docs_fts`. SQL triggers keep it in step, including on undo.
-- Both use `unicode61 remove_diacritics 2`, so `analisis` finds _análisis_.
+- Both use `unicode61 remove_diacritics 2`, so `analisis` finds _análisis_, and index the first 2 to 4 letters of words, so results appear while typing.
+- `page_terms` and `doc_terms` list the words in the indexes. Typo correction reads them.
+- Filters and their counts are described in [decision 0008](decisions/0008-search-and-filters.md).

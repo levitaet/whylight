@@ -3,6 +3,10 @@
   import type { PaperSummary } from '../../../shared/views'
   import EmptyState from '../components/EmptyState.svelte'
   import PaperTable from '../components/PaperTable.svelte'
+  import { flattenCollections } from '../organize/collection-tree'
+  import CollectionActions from '../organize/CollectionActions.svelte'
+  import OrganizeDialog from '../organize/OrganizeDialog.svelte'
+  import { liveCollections } from '../organize/queries'
   import { run, undoAction } from '../stores/history.svelte'
   import { importer } from '../stores/importer.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
@@ -12,6 +16,12 @@
   import { plural } from '../../../shared/text'
   import { matchesFilter, needsMetadata } from '../paper-filter'
 
+  const { collectionId }: { collectionId?: string } = $props()
+
+  const collections = liveCollections()
+  const nodes = $derived(flattenCollections(collections.value))
+  const collection = $derived(nodes.find(({ id }) => id === collectionId))
+
   const papers = new LiveQuery<PaperSummary[]>(
     () => window.whylight.library.list(),
     ['papers', 'files', 'highlights', 'paper_authors', 'venues'],
@@ -19,6 +29,7 @@
   )
   let filter = $state(navigation.recall('filter', ''))
   let selected = $state<string[]>([])
+  let isOrganizing = $state(false)
   let filterInput = $state<HTMLInputElement>()
 
   let onlyNeedsMetadata = $state(navigation.recall('needsMetadata', false))
@@ -28,6 +39,7 @@
     papers.value.filter(
       (paper) =>
         matchesFilter(paper, filter) &&
+        (!collectionId || collection?.paperIds.has(paper.id)) &&
         // The switch disappears with the last such paper, so it must not hide the rest.
         (!onlyNeedsMetadata || needing === 0 || needsMetadata(paper))
     )
@@ -48,6 +60,12 @@
         label: 'Add papers',
         group: 'Library',
         run: () => void importer.importChosen()
+      },
+      {
+        keys: 'G',
+        label: 'Organize selected papers',
+        group: 'Library',
+        run: () => (isOrganizing = selected.length > 0)
       },
       { keys: 'I', label: 'Paper details', group: 'Library', run: showDetails },
       {
@@ -78,12 +96,19 @@
 
 <div class="library">
   <header>
-    <h1>Library</h1>
+    <h1>{collection?.name ?? 'Library'}</h1>
     {#if selected.length > 0}
       <span class="muted">{plural(selected.length, 'paper')} selected</span>
       {#if selected.length === 1}
         <button class="button" title="Paper details (I)" onclick={showDetails}>Details</button>
       {/if}
+      <button
+        class="button"
+        title="Projects, collections, tags and status (G)"
+        onclick={() => (isOrganizing = true)}
+      >
+        Organize
+      </button>
       <button class="button" onclick={() => void toggleKeepCopy(selected)}>
         Keep a copy in backups
       </button>
@@ -107,13 +132,23 @@
     </button>
   </header>
 
+  {#if collection}<CollectionActions {collection} {nodes} />{/if}
+
   {#if papers.value.length > 0}
     <PaperTable
       papers={shown}
       bind:selected
       onopen={(paperId) => navigation.go({ name: 'reader', paperId })}
     />
-    {#if shown.length === 0}<EmptyState title="No papers match “{filter}”" />{/if}
+    {#if shown.length === 0}
+      {#if filter}
+        <EmptyState title="No papers match “{filter}”" />
+      {:else}
+        <EmptyState title="No papers here yet">
+          <p>Select papers in the library, then choose Organize.</p>
+        </EmptyState>
+      {/if}
+    {/if}
   {:else if papers.loaded}
     <EmptyState title="Drop PDFs here to start your library">
       <p>Whylight copies them into its own folder and leaves the originals alone.</p>
@@ -123,6 +158,9 @@
     </EmptyState>
   {/if}
 </div>
+{#if isOrganizing}
+  <OrganizeDialog paperIds={selected} onclose={() => (isOrganizing = false)} />
+{/if}
 
 <style>
   .library {

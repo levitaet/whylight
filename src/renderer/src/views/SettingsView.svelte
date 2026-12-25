@@ -2,6 +2,9 @@
   import type { AppInfo } from '../../../shared/api'
   import BackupSettings from '../components/BackupSettings.svelte'
   import MetadataSettings from '../components/MetadataSettings.svelte'
+  import FieldSettings from '../settings/FieldSettings.svelte'
+  import KindSettings from '../settings/KindSettings.svelte'
+  import TagSettings from '../settings/TagSettings.svelte'
   import type { Theme } from '../../../shared/settings'
   import { settings } from '../stores/settings.svelte'
 
@@ -57,6 +60,9 @@
     </div>
   </section>
 
+  <KindSettings />
+  <FieldSettings />
+  <TagSettings />
   <MetadataSettings />
 
   <BackupSettings {info} />

@@ -1,11 +1,14 @@
+import type { Passage, SearchQuery } from '../../../shared/search'
+
 export type Route =
-  | { name: 'library' }
-  | { name: 'reader'; paperId: string; highlightId?: string; page?: number }
+  | { name: 'library'; collectionId?: string }
+  | { name: 'reader'; paperId: string; highlightId?: string; passage?: Passage }
   | { name: 'paper'; paperId: string }
   | { name: 'person'; personId: string }
   | { name: 'venue'; venueId: string }
-  | { name: 'search' }
+  | { name: 'search'; query?: SearchQuery }
   | { name: 'projects' }
+  | { name: 'project'; projectId: string }
   | { name: 'trash' }
   | { name: 'settings' }
 

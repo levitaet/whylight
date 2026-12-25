@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { READING_STATUS_LABELS } from '../../../shared/reading'
   import type { PaperSummary } from '../../../shared/views'
   import { formatAuthors, formatDate } from '../format'
   import { needsMetadata } from '../paper-filter'
@@ -17,11 +18,13 @@
     label: string
     valueOf: (paper: PaperSummary) => string | number
   }
+  const STATUS_ORDER = Object.keys(READING_STATUS_LABELS)
   const COLUMNS: Column[] = [
     { key: 'title', label: 'Title', valueOf: ({ title }) => title },
     { key: 'authors', label: 'Authors', valueOf: ({ authors }) => authors[0] ?? '' },
     { key: 'year', label: 'Published', valueOf: ({ year }) => year ?? 0 },
     { key: 'highlights', label: 'Highlights', valueOf: ({ highlightCount }) => highlightCount },
+    { key: 'status', label: 'Status', valueOf: ({ status }) => STATUS_ORDER.indexOf(status) },
     { key: 'added', label: 'Added', valueOf: ({ createdAt }) => createdAt }
   ]
   const ROW_HEIGHT = 48
@@ -136,6 +139,9 @@
         <span role="cell">
           <KindBadges counts={paper.kindCounts} openQuestions={paper.openQuestions} />
         </span>
+        <span role="cell" class="muted">
+          {paper.status === 'inbox' ? '' : READING_STATUS_LABELS[paper.status]}
+        </span>
         <span role="cell" class="muted">{formatDate(paper.createdAt)}</span>
       </div>
     {/each}
@@ -154,7 +160,9 @@
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(200px, 3fr) minmax(120px, 1.4fr) 130px minmax(100px, 1.2fr) 100px;
+    grid-template-columns:
+      minmax(200px, 3fr) minmax(120px, 1.4fr) 130px minmax(100px, 1.2fr)
+      74px 96px;
     align-items: center;
     gap: 16px;
     height: 48px;

@@ -1,17 +1,21 @@
 <script lang="ts">
   import BookOpen from '@lucide/svelte/icons/book-open'
-  import type { AuthorOrder, Highlight } from '../../../shared/entities'
-  import type { PaperDetail } from '../../../shared/views'
+  import type { AuthorOrder, Highlight, ReadingStatus } from '../../../shared/entities'
+  import { READING_STATUS_LABELS } from '../../../shared/reading'
+  import type { PaperDetail, PaperExtras } from '../../../shared/views'
   import ItemHistory from '../components/ItemHistory.svelte'
-  import KindIcon from '../components/KindIcon.svelte'
+  import HighlightList from '../components/HighlightList.svelte'
   import { formatDate } from '../format'
   import ContextCard from '../paper/ContextCard.svelte'
+  import CustomFields from '../paper/CustomFields.svelte'
   import FileList from '../paper/FileList.svelte'
   import MatchDialog from '../paper/MatchDialog.svelte'
   import MetadataEditor from '../paper/MetadataEditor.svelte'
   import MetadataStatus from '../paper/MetadataStatus.svelte'
+  import NoteList from '../paper/NoteList.svelte'
+  import PaperGroups from '../paper/PaperGroups.svelte'
+  import ReadingHistory from '../paper/ReadingHistory.svelte'
   import { run, undoAction } from '../stores/history.svelte'
-  import { kinds } from '../stores/kinds.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
   import { navigation } from '../stores/navigation.svelte'
   import { toasts } from '../stores/toasts.svelte'
@@ -28,13 +32,18 @@
 
   const query = new LiveQuery<PaperDetail | null>(
     () => window.whylight.library.get(paperId),
-    ['papers', 'files', 'paper_authors', 'people', 'venues', 'field_sources'],
+    ['papers', 'files', 'paper_authors', 'people', 'venues', 'field_sources', 'read_throughs'],
     null
   )
   const highlights = new LiveQuery<Highlight[]>(
     () => window.whylight.highlights.list(paperId),
     ['highlights'],
     []
+  )
+  const extras = new LiveQuery<PaperExtras>(
+    () => window.whylight.organize.paperExtras(paperId),
+    ['notes', 'custom_values'],
+    { notes: [], values: [] }
   )
   let dialog = $state<'match' | 'edit' | null>(null)
   let showsHistory = $state(false)
@@ -49,9 +58,6 @@
       openAccessUrl && { label: 'Free PDF', url: openAccessUrl }
     ].filter((link) => typeof link === 'object' && link !== null)
   })
-
-  const read = (highlightId?: string): void =>
-    navigation.go({ name: 'reader', paperId, highlightId })
 
   async function remove(): Promise<void> {
     await run('paper.remove', { ids: [paperId] })
@@ -116,11 +122,28 @@
     </header>
 
     <div class="actions">
-      <button class="button primary" onclick={() => read()}><BookOpen size={16} /> Read</button>
+      <button class="button primary" onclick={() => navigation.go({ name: 'reader', paperId })}
+        ><BookOpen size={16} /> Read</button
+      >
       <button class="button" onclick={() => (dialog = 'edit')}>Edit metadata</button>
       <button class="button" onclick={() => (dialog = 'match')}>Find metadata</button>
       <button class="button danger" onclick={() => void remove()}>Delete</button>
+      <select
+        aria-label="Reading status"
+        value={paper.status}
+        onchange={({ currentTarget }) =>
+          void run('paper.update', {
+            ids: [paperId],
+            patch: { status: currentTarget.value as ReadingStatus }
+          })}
+      >
+        {#each Object.entries(READING_STATUS_LABELS) as [value, label] (value)}
+          <option {value}>{label}</option>
+        {/each}
+      </select>
     </div>
+
+    <div class="organized"><PaperGroups {paperId} /></div>
 
     <MetadataStatus
       {paperId}
@@ -136,28 +159,19 @@
       </section>
     {/if}
 
+    <CustomFields {paperId} values={extras.value.values} />
     <ContextCard {paper} />
 
     {#if highlights.value.length > 0}
       <section>
         <h2>Highlights</h2>
-        <ul>
-          {#each highlights.value as highlight (highlight.id)}
-            {@const kind = kinds.byId(highlight.kindId)}
-            <li style:--color={highlight.color ?? kind.color}>
-              <button onclick={() => read(highlight.id)} title="Show in the paper">
-                <span class="muted">
-                  <KindIcon icon={kind.icon} size={13} />
-                  {kind.name}, p. {highlight.page}
-                </span>
-                {#if highlight.reason}<strong>{highlight.reason}</strong>{/if}
-                <q>{highlight.quoteExact.replace(/\s+/g, ' ') || 'Area highlight'}</q>
-              </button>
-            </li>
-          {/each}
-        </ul>
+        <HighlightList highlights={highlights.value} />
       </section>
     {/if}
+
+    <NoteList {paperId} notes={extras.value.notes} />
+
+    <ReadingHistory {paperId} readThroughs={detail.readThroughs} highlights={highlights.value} />
 
     <FileList {paperId} files={detail.files.filter(({ kind }) => kind === 'paper')} />
 
@@ -214,6 +228,11 @@
     gap: 8px;
     font-size: 13px;
   }
+  .organized {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -227,47 +246,5 @@
   }
   .abstract {
     font: 400 15px/1.6 var(--font-reading);
-  }
-  ul {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  li button {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 100%;
-    padding: 4px 12px;
-    border: 0;
-    border-left: 4px solid var(--color);
-    background: none;
-    text-align: left;
-    cursor: pointer;
-  }
-  li button:hover {
-    background: var(--surface-sunken);
-  }
-  li .muted {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-  }
-  li strong {
-    font-weight: 500;
-  }
-  q {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-    color: var(--text-muted);
-    font-family: var(--font-reading);
   }
 </style>

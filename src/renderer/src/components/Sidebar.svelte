@@ -10,6 +10,7 @@
   import Trash from '@lucide/svelte/icons/trash-2'
   import Undo from '@lucide/svelte/icons/undo-2'
   import type { Component } from 'svelte'
+  import CollectionTree from '../organize/CollectionTree.svelte'
   import JobsPanel from './JobsPanel.svelte'
   import { history } from '../stores/history.svelte'
   import { jobs } from '../stores/jobs.svelte'
@@ -21,6 +22,13 @@
     route: Route
     label: string
     icon: Component
+  }
+
+  /** A project counts as Projects, but a collection has its own entry. */
+  function isCurrent({ name }: Route): boolean {
+    const { route } = navigation
+    if (route.name === 'library') return name === 'library' && !route.collectionId
+    return route.name === name || (route.name === 'project' && name === 'projects')
   }
 
   const items: Item[] = [
@@ -37,7 +45,7 @@
 {#snippet link({ route, label, icon: Icon }: Item)}
   <button
     class="item"
-    aria-current={navigation.route.name === route.name ? 'page' : undefined}
+    aria-current={isCurrent(route) ? 'page' : undefined}
     onclick={() => navigation.go(route)}
   >
     <Icon size={17} />
@@ -75,6 +83,7 @@
   </div>
 
   {#each items as item (item.label)}{@render link(item)}{/each}
+  <CollectionTree />
   <span class="spacer"></span>
   {#if jobs.summary}
     <button class="item" onclick={() => (showsJobs = true)}>

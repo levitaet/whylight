@@ -27,6 +27,23 @@ describe('migrate', () => {
     }
   })
 
+  it('keeps existing text searchable when the search index changes', () => {
+    const db = new BetterSqlite3(':memory:')
+    migrate(db, MIGRATIONS.slice(0, 2))
+    const at = '2026-01-01'
+    db.prepare('INSERT INTO papers (id, created_at, updated_at, title) VALUES (?, ?, ?, ?)').run(
+      'p1',
+      at,
+      at,
+      'Counting tides'
+    )
+    migrate(db)
+    db.prepare(`UPDATE papers SET abstract = 'borrowed clocks' WHERE id = 'p1'`).run()
+    const found = db.prepare('SELECT count(*) FROM search_docs_fts WHERE search_docs_fts MATCH ?')
+    expect(found.pluck().get('"tid"*')).toBe(1)
+    expect(found.pluck().get('"clocks"')).toBe(1)
+  })
+
   it('refuses a library from a newer version instead of damaging it', () => {
     const db = new BetterSqlite3(':memory:')
     db.pragma('user_version = 9999')

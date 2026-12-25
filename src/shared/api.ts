@@ -1,17 +1,33 @@
 import type { CommandInput, CommandName, CommandResult } from './commands'
 import type { BackupResult, RestorePreview, RestoreResult } from './backup'
-import type { Highlight, HighlightKind, UserTable } from './entities'
+import type {
+  CustomField,
+  Highlight,
+  HighlightKind,
+  Project,
+  SavedSearch,
+  UserTable
+} from './entities'
 import type { AttachSummary, ImportOutcome, ImportProgress } from './import'
 import type { Job } from './jobs'
 import type { CandidateList, FieldAlternative, SourceId } from './metadata'
+import type { SearchHit, SearchQuery, SearchResults } from './search'
 import type { Settings } from './settings'
 import type {
+  CollectionSummary,
+  HighlightExtras,
+  HighlightInPaper,
   HistoryEntry,
+  Memberships,
   PaperDetail,
+  PaperExtras,
   PaperSummary,
   PersonDetail,
   PersonSummary,
+  ProjectSummary,
   ReadingPosition,
+  Sitting,
+  TagSummary,
   TrashItem,
   VenueDetail,
   VenueSummary
@@ -81,10 +97,32 @@ export interface WhylightServices {
   highlights: {
     list(paperId: string): Promise<Highlight[]>
     kinds(): Promise<HighlightKind[]>
+    /** Tags and answers, by highlight id. */
+    extras(paperId: string): Promise<Record<string, HighlightExtras>>
+    ofProject(projectId: string): Promise<HighlightInPaper[]>
+  }
+  organize: {
+    projects(): Promise<ProjectSummary[]>
+    project(id: string): Promise<{ project: Project; paperIds: string[] }>
+    collections(): Promise<CollectionSummary[]>
+    tags(): Promise<TagSummary[]>
+    fields(): Promise<CustomField[]>
+    /** Which projects, collections and tags these papers have. */
+    memberships(paperIds: string[]): Promise<Memberships>
+    paperExtras(paperId: string): Promise<PaperExtras>
+  }
+  search: {
+    query(query: SearchQuery, limit?: number): Promise<SearchResults>
+    hitsOf(query: SearchQuery, paperId: string): Promise<SearchHit[]>
+    /** Null when the results have no highlights. */
+    random(query: SearchQuery): Promise<{ paperId: string; highlightId: string } | null>
+    saved(): Promise<SavedSearch[]>
   }
   reading: {
     position(fileId: string): Promise<ReadingPosition | null>
     savePosition(fileId: string, position: ReadingPosition): Promise<void>
+    saveSitting(sitting: Sitting): Promise<void>
+    sittings(paperId: string): Promise<Sitting[]>
   }
   trash: {
     list(): Promise<TrashItem[]>
@@ -147,8 +185,18 @@ export const SERVICE_METHODS: MethodNames = {
   metadata: { lookUp: true, search: true, choose: true, useIdentifier: true, alternatives: true },
   profiles: { people: true, person: true, venues: true, venue: true },
   jobs: { list: true, retry: true, dismiss: true, retryWaiting: true },
-  highlights: { list: true, kinds: true },
-  reading: { position: true, savePosition: true },
+  highlights: { list: true, kinds: true, extras: true, ofProject: true },
+  organize: {
+    projects: true,
+    project: true,
+    collections: true,
+    tags: true,
+    fields: true,
+    memberships: true,
+    paperExtras: true
+  },
+  search: { query: true, hitsOf: true, random: true, saved: true },
+  reading: { position: true, savePosition: true, saveSitting: true, sittings: true },
   trash: { list: true },
   backup: { create: true, choose: true, restore: true },
   history: { undo: true, redo: true, state: true, ofItem: true },

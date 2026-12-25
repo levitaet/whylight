@@ -2,6 +2,8 @@
   import { onMount } from 'svelte'
   import type { HighlightPlacement } from '../../../shared/commands'
   import type { Highlight } from '../../../shared/entities'
+  import { measureRange } from '../../../shared/page-text'
+  import type { Passage } from '../../../shared/search'
   import type { ReadingPosition } from '../../../shared/views'
   import { toasts } from '../stores/toasts.svelte'
   import {
@@ -10,7 +12,7 @@
     type PageColors,
     type RenderedPage
   } from './document-viewer'
-  import { drawHighlights, highlightAt, type HighlightStyle } from './highlight-layer'
+  import { drawHighlights, drawPassage, highlightAt, type HighlightStyle } from './highlight-layer'
   import type { Box } from './line-boxes'
   import { placementOfArea, placementOfSelection } from './selection'
 
@@ -24,6 +26,7 @@
     highlights: Highlight[]
     styleOf: (highlight: Highlight) => HighlightStyle
     tool: 'select' | 'area'
+    passage?: Passage
     pageColors: PageColors | null
     onready: (viewer: DocumentViewer) => void
     /** The user finished selecting text or drawing an area. Null when a click cleared it. */
@@ -42,6 +45,7 @@
   let failure = $state<string | null>(null)
   let areaStart: Point | null = null
   let areaBox = $state<Box | null>(null)
+  let hasShownPassage = false
   let saveTimer: ReturnType<typeof setTimeout> | undefined
 
   onMount(() => {
@@ -75,6 +79,7 @@
       ])
       viewer = created
       await created.open(data, position)
+      if (props.passage && !hasShownPassage) created.goToPage(props.passage.page)
       props.onready(created)
     }
 
@@ -88,6 +93,12 @@
 
   function draw(page: RenderedPage): void {
     drawHighlights(page, props.highlights, props.styleOf)
+    const { passage } = props
+    if (passage?.page !== page.number) return
+    const rects = measureRange(page.items, passage.start, passage.end)
+    drawPassage(page, rects)
+    if (!hasShownPassage) viewer?.reveal(page.number, rects[0])
+    hasShownPassage = true
   }
 
   $effect(() => {
@@ -212,16 +223,22 @@
   .container :global(.canvasWrapper) {
     filter: var(--page-filter);
   }
-  .container :global(.highlight-layer) {
+  .container :global(.mark-layer) {
     position: absolute;
     inset: 0;
     pointer-events: none;
+  }
+  .container :global(.highlight-layer) {
     mix-blend-mode: var(--highlight-blend);
   }
   .container :global(.mark) {
     position: absolute;
     border-radius: 2px;
     background: color-mix(in srgb, var(--color) var(--highlight-strength, 60%), transparent);
+  }
+  .container :global(.mark.passage) {
+    background: none;
+    border-bottom: 3px solid var(--accent);
   }
   .container :global(.mark.area) {
     background: color-mix(in srgb, var(--color) 18%, transparent);
