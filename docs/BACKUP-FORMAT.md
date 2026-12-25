@@ -15,7 +15,8 @@ made).
 
 Each `.jsonl` file has one row per line, with the column names from [DATABASE.md](DATABASE.md). Deleted rows
 are included, because the trash is part of your work, and so is the undo history. The search index, page
-text and job queue are left out: Whylight rebuilds them.
+text and job queue are left out: Whylight rebuilds them. API keys and folder paths are left out too, so a
+backup is safe to move to another computer.
 
 PDF copies are next to the backup, not inside it:
 

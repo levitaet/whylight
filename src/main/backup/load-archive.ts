@@ -3,7 +3,7 @@ import { MIGRATIONS } from '../db/migrations'
 import { migrate } from '../db/migrator'
 import type { SqlRow } from '../db/row-codec'
 import type { Archive } from './archive'
-import { BACKUP_TABLES, LOCAL_SETTINGS, type BackupTable } from './tables'
+import { BACKUP_TABLES, isLocalSetting, type BackupTable } from './tables'
 
 /**
  * Loads a backup into a database of its own and upgrades it to the current schema. Rows from an old
@@ -26,9 +26,10 @@ export function copyLibrary(from: Database, to: Database): void {
   for (const table of BACKUP_TABLES) {
     rows[table] = from.prepare(`SELECT * FROM ${table}`).all() as SqlRow[]
   }
-  const isLocal = ({ key }: SqlRow): boolean => (LOCAL_SETTINGS as readonly unknown[]).includes(key)
-  const localSettings = (to.prepare('SELECT * FROM settings').all() as SqlRow[]).filter(isLocal)
-  rows.settings = [...(rows.settings ?? []).filter((row) => !isLocal(row)), ...localSettings]
+  const localSettings = (to.prepare('SELECT * FROM settings').all() as SqlRow[]).filter(
+    isLocalSetting
+  )
+  rows.settings = [...(rows.settings ?? []).filter((row) => !isLocalSetting(row)), ...localSettings]
   replaceRows(to, rows)
 }
 
