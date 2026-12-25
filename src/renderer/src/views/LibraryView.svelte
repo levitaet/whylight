@@ -8,10 +8,12 @@
   import OrganizeDialog from '../organize/OrganizeDialog.svelte'
   import { liveCollections } from '../organize/queries'
   import { run, undoAction } from '../stores/history.svelte'
+  import ExportMenu from '../research/ExportMenu.svelte'
+  import ZoteroImport from '../settings/ZoteroImport.svelte'
   import { importer } from '../stores/importer.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
   import { navigation } from '../stores/navigation.svelte'
-  import { shortcuts } from '../stores/shortcuts.svelte'
+  import { shortcuts } from '../stores/shortcuts'
   import { toasts } from '../stores/toasts.svelte'
   import { plural } from '../../../shared/text'
   import { matchesFilter, needsMetadata } from '../paper-filter'
@@ -48,33 +50,13 @@
   $effect(() => navigation.remember('filter', filter))
   $effect(() => navigation.remember('needsMetadata', onlyNeedsMetadata))
   $effect(() =>
-    shortcuts.register([
-      {
-        keys: 'Ctrl+F',
-        label: 'Filter papers',
-        group: 'Library',
-        run: () => filterInput?.focus()
-      },
-      {
-        keys: 'Ctrl+O',
-        label: 'Add papers',
-        group: 'Library',
-        run: () => void importer.importChosen()
-      },
-      {
-        keys: 'G',
-        label: 'Organize selected papers',
-        group: 'Library',
-        run: () => (isOrganizing = selected.length > 0)
-      },
-      { keys: 'I', label: 'Paper details', group: 'Library', run: showDetails },
-      {
-        keys: 'Delete',
-        label: 'Delete selected papers',
-        group: 'Library',
-        run: () => void remove(selected)
-      }
-    ])
+    shortcuts.bind('library', {
+      add: () => void importer.importChosen(),
+      filter: () => filterInput?.focus(),
+      details: showDetails,
+      organize: () => (isOrganizing = selected.length > 0),
+      remove: () => void remove(selected)
+    })
   )
 
   function showDetails(): void {
@@ -112,6 +94,7 @@
       <button class="button" onclick={() => void toggleKeepCopy(selected)}>
         Keep a copy in backups
       </button>
+      <ExportMenu paperIds={selected} name="references" />
       <button class="button danger" onclick={() => void remove(selected)}>Delete</button>
     {/if}
     <span class="gap"></span>
@@ -152,9 +135,12 @@
   {:else if papers.loaded}
     <EmptyState title="Drop PDFs here to start your library">
       <p>Whylight copies them into its own folder and leaves the originals alone.</p>
-      <button class="button primary" onclick={() => void importer.importChosen()}>
-        Choose PDFs
-      </button>
+      <div class="choices">
+        <button class="button primary" onclick={() => void importer.importChosen()}>
+          Choose PDFs
+        </button>
+        <ZoteroImport />
+      </div>
     </EmptyState>
   {/if}
 </div>
@@ -173,6 +159,11 @@
     align-items: center;
     gap: 12px;
     padding: 20px 24px 14px;
+  }
+  .choices {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
   }
   .gap {
     flex: 1;

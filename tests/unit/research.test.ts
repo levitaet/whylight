@@ -10,7 +10,7 @@ import { getProjectGraph, listLinks } from '../../src/main/db/queries/links'
 import { getMatrix } from '../../src/main/db/queries/matrix'
 import { listTrash } from '../../src/main/db/queries/trash'
 import { toBibtex } from '../../src/main/export/bibtex'
-import { ExportService, type FileType } from '../../src/main/export/export-service'
+import { ExportService } from '../../src/main/export/export-service'
 import { markdownToPage } from '../../src/main/export/markdown'
 import { selectPdfs } from '../../src/main/backup/pdf-copies'
 import { SearchService } from '../../src/main/search/search-service'
@@ -29,7 +29,7 @@ interface Scene extends LibraryHarness {
   search: SearchService
   exporter: ExportService
   /** What the save dialog was asked for. The files are in `savedAs`. */
-  asked: { name: string; type: FileType }[]
+  asked: { name: string; type: string }[]
   savedAs: string
   describePaper(paperId: string, values: BibValues, authors?: string[]): void
   matrix(columns: MatrixColumn[], source?: CommandInput<'matrix.create'>['paperSource']): MatrixView
@@ -54,10 +54,11 @@ async function scene(folderPath = temporaryFolder()): Promise<Scene> {
       document.addPage()
       return document.save()
     },
-    async chooseTarget(name, type) {
-      asked.push({ name, type })
+    async chooseTarget(name, { extension }) {
+      asked.push({ name, type: extension })
       return savedAs
-    }
+    },
+    plugins: { exporters: () => [], export: async () => '' }
   })
   return {
     ...library,

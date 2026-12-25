@@ -32,7 +32,11 @@ export default defineConfig(
     }
   },
   {
-    files: ['**/*.mjs'],
+    files: ['examples/plugins/**/*.js'],
+    languageOptions: { globals: { fetchText: 'readonly' } }
+  },
+  {
+    files: ['**/*.mjs', 'examples/**/*.js'],
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
   },
   eslintConfigPrettier

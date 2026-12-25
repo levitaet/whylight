@@ -11,6 +11,8 @@ interface LoggedOperation {
   changes: string
 }
 
+class RolledBack extends Error {}
+
 type Listener = (change: DataChange) => void
 
 /** Runs commands, logs them for undo, and tells listeners what changed. */
@@ -37,6 +39,21 @@ export class CommandBus {
     })
     if (rows.changes.length > 0) this.notify(rows.changes)
     return result
+  }
+
+  /** What a command would return. Nothing is kept. */
+  rehearse<Input, Result>(command: Command<Input, Result>, input: Input): Result {
+    const rows = new RowWriter(this.db, this.now)
+    let result: { value: Result } | undefined
+    try {
+      this.transaction(() => {
+        result = { value: command.apply({ rows, db: readOnly(this.db), now: this.now }, input) }
+        throw new RolledBack()
+      })
+    } catch (error) {
+      if (!(error instanceof RolledBack)) throw error
+    }
+    return result!.value
   }
 
   /** Returns the label of what was undone, or null when there's nothing to undo. */

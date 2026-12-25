@@ -1,6 +1,6 @@
 <script lang="ts">
   import { parseIdentifier } from '../../../shared/identifiers'
-  import { SOURCE_NAMES, type CandidateList, type SourceRecord } from '../../../shared/metadata'
+  import { sourceName, type CandidateList, type SourceRecord } from '../../../shared/metadata'
   import Dialog from '../components/Dialog.svelte'
   import { formatAuthors } from '../format'
   import { undoAction } from '../stores/history.svelte'
@@ -94,7 +94,7 @@
               <span class="title">{record.values.title}</span>
               <span class="muted">{describe(record)}</span>
               <span class="muted">
-                {Math.round(score * 100)}% title match · {SOURCE_NAMES[record.source]}
+                {Math.round(score * 100)}% title match · {sourceName(record.source)}
               </span>
             </div>
             <button class="button" onclick={() => void choose(record)}>Use this</button>
@@ -105,7 +105,7 @@
       </ul>
       {#if results.unavailable.length > 0}
         <p class="muted">
-          No answer from {results.unavailable.map((source) => SOURCE_NAMES[source]).join(', ')}.
+          No answer from {results.unavailable.map(sourceName).join(', ')}.
         </p>
       {/if}
     {/if}

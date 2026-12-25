@@ -1,0 +1,40 @@
+name: Release
+
+# Runs when a version tag is pushed, such as v0.1.0. It ends in a draft: publishing it stays a
+# decision made by hand on GitHub.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check that the tag matches the version in package.json
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build:win
+      - name: Test the packaged app
+        run: npm run test:e2e
+        env:
+          WHYLIGHT_EXECUTABLE: dist/win-unpacked/whylight.exe
+      - name: Draft the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum ./*-setup.exe > SHA256SUMS.txt)
+          node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*-setup.exe dist/SHA256SUMS.txt \
+            --draft --title "Whylight $GITHUB_REF_NAME" --notes-file notes.md

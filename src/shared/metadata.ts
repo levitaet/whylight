@@ -1,6 +1,10 @@
 import type { Paper, Venue } from './entities'
 
-export type SourceId = 'crossref' | 'dblp' | 'arxiv' | 'openalex' | 'semantic_scholar' | 'grobid'
+type BuiltInSource =
+  'crossref' | 'dblp' | 'arxiv' | 'openalex' | 'semantic_scholar' | 'grobid' | 'zotero'
+
+/** Plug-ins are followed by their name, so it can be shown even after the plug-in is gone. */
+export type SourceId = BuiltInSource | `plugin:${string}`
 
 /** Provenance also records values the user typed. */
 export type FieldOrigin = SourceId | 'manual' | 'pdf'
@@ -77,13 +81,17 @@ export interface FieldAlternative {
   value: string
 }
 
-export const SOURCE_NAMES: Record<FieldOrigin, string> = {
+const SOURCE_NAMES: Record<Exclude<FieldOrigin, `plugin:${string}`>, string> = {
   crossref: 'Crossref',
   dblp: 'DBLP',
   arxiv: 'arXiv',
   openalex: 'OpenAlex',
   semantic_scholar: 'Semantic Scholar',
   grobid: 'GROBID',
+  zotero: 'Zotero',
   manual: 'You',
   pdf: 'The PDF'
 }
+
+export const sourceName = (source: string): string =>
+  (SOURCE_NAMES as Record<string, string>)[source] ?? source.replace(/^plugin:/, '')

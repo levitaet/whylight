@@ -7,7 +7,8 @@ import {
   highlightCard as card,
   highlightWithReason,
   importPapers,
-  test
+  test,
+  type RunningApp
 } from './app'
 
 const QUOTE = 'Readers mark far more than they later use.'
@@ -92,7 +93,7 @@ test('restores a backup on an empty library and reattaches a new version', async
   await chooseFiles(app, join(folder, backup))
   await page.getByRole('button', { name: 'Restore a backup…' }).click()
   await expect(page.getByRole('dialog')).toContainText('PDF needed')
-  await page.getByRole('button', { name: 'Replace library' }).click()
+  await page.getByRole('button', { name: 'Restore', exact: true }).click()
   await expect(page.getByText('Library restored.')).toBeVisible()
   expect(existsSync(join(target.folder, 'data', 'Safety backups'))).toBe(true)
 
@@ -104,4 +105,54 @@ test('restores a backup on an empty library and reattaches a new version', async
   await expect(card(page, 'Readers mark far more')).toContainText('Found in a new place')
   await expect(page.locator('.mark')).not.toHaveCount(0)
   await app.close()
+})
+
+test('merges a backup from another computer and asks about what both changed', async ({
+  launch
+}) => {
+  const desktop = await launch()
+  await importPapers(desktop, fixture('lanterns-v1.pdf'))
+  await desktop.page.getByRole('cell', { name: 'lanterns-v1' }).dblclick()
+  await highlightWithReason(desktop.page, QUOTE, '1', 'Opening claim')
+  await desktop.app.close()
+  const backupOf = (folder: string): string => {
+    const backups = join(folder, 'library', 'Backups')
+    const names = readdirSync(backups).filter((name) => name.endsWith('.whylight'))
+    return join(backups, names.sort().at(-1)!)
+  }
+  const choose = async (running: RunningApp, path: string): Promise<void> => {
+    await running.page.getByRole('button', { name: 'Settings' }).click()
+    await chooseFiles(running.app, path)
+    await running.page.getByRole('button', { name: 'Restore a backup…' }).click()
+  }
+  const rewrite = async ({ page }: RunningApp, reason: string): Promise<void> => {
+    await page.getByRole('button', { name: 'Library', exact: true }).click()
+    await page.getByRole('cell', { name: 'lanterns-v1' }).dblclick()
+    await card(page, QUOTE).getByLabel('Reason').fill(reason)
+    await page.keyboard.press('Tab')
+  }
+
+  const laptop = await launch()
+  await choose(laptop, backupOf(desktop.folder))
+  await laptop.page.getByRole('button', { name: 'Restore', exact: true }).click()
+  await expect(laptop.page.getByText('Library restored.')).toBeVisible()
+  await rewrite(laptop, 'Changed on the laptop')
+  await laptop.app.close()
+
+  const again = await launch(desktop.folder)
+  await rewrite(again, 'Changed on the desktop')
+  await again.page.getByRole('button', { name: 'Back' }).click()
+  await choose(again, backupOf(laptop.folder))
+  await again.page.getByRole('button', { name: 'Merge…' }).click()
+  const dialog = again.page.getByRole('dialog')
+  await dialog.getByRole('radio', { name: 'Changed on the laptop' }).check()
+  await dialog.getByRole('button', { name: 'Merge', exact: true }).click()
+  await expect(again.page.getByText('Backup merged.')).toBeVisible()
+
+  await again.page.getByRole('button', { name: 'Library', exact: true }).click()
+  await again.page.getByRole('cell', { name: 'lanterns-v1' }).dblclick()
+  const reason = card(again.page, QUOTE).getByLabel('Reason')
+  await expect(reason).toHaveValue('Changed on the laptop')
+  await again.page.keyboard.press('Control+z')
+  await expect(reason).toHaveValue('Changed on the desktop')
 })

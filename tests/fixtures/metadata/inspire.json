@@ -1,0 +1,66 @@
+{
+  "id": "hep-th/9711200",
+  "metadata": {
+    "titles": [
+      {
+        "title": "The Large $N$ limit of superconformal field theories and supergravity"
+      },
+      {
+        "title": "The large N limit of superconformal field theories and supergravity.",
+        "source": "arXiv"
+      },
+      {
+        "title": "The Large N Limit of Superconformal Field Theories and Supergravity",
+        "source": "arXiv"
+      }
+    ],
+    "publication_info": [
+      {
+        "year": 1999,
+        "material": "reprint",
+        "page_end": "1133",
+        "page_start": "1113",
+        "journal_title": "Int.J.Theor.Phys.",
+        "journal_volume": "38"
+      },
+      {
+        "year": 1998,
+        "material": "publication",
+        "page_end": "252",
+        "page_start": "231",
+        "journal_title": "Adv.Theor.Math.Phys.",
+        "journal_volume": "2"
+      }
+    ],
+    "dois": [
+      {
+        "value": "10.4310/ATMP.1998.v2.n2.a1",
+        "source": "International Press",
+        "material": "publication"
+      },
+      {
+        "value": "10.1023/A:1026654312961",
+        "material": "reprint"
+      }
+    ],
+    "arxiv_eprints": [
+      {
+        "value": "hep-th/9711200",
+        "categories": ["hep-th"]
+      }
+    ],
+    "citation_count": 23035,
+    "preprint_date": "1997-11",
+    "document_type": ["article"],
+    "authors": [
+      {
+        "full_name": "Maldacena, Juan Martin",
+        "affiliations": [
+          {
+            "value": "Harvard U."
+          }
+        ]
+      }
+    ]
+  }
+}

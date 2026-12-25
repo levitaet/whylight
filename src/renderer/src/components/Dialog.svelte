@@ -31,6 +31,8 @@
     padding: 22px 24px;
     background: var(--surface);
     color: var(--text);
+    /* Views that open it may center their own text. */
+    text-align: start;
     border: 1px solid var(--border-strong);
     border-radius: 12px;
     box-shadow: var(--shadow);

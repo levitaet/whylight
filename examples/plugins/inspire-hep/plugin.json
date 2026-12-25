@@ -1,0 +1,9 @@
+{
+  "id": "inspire-hep",
+  "api": 1,
+  "name": "INSPIRE HEP",
+  "version": "1.0.0",
+  "description": "Looks up papers in the high energy physics literature database.",
+  "permissions": { "hosts": ["inspirehep.net"] },
+  "metadataSource": true
+}

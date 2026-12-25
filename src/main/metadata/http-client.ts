@@ -4,7 +4,12 @@ export class SourceUnavailableError extends Error {}
 export interface HttpClient {
   /** Null when the source answers that it has no such thing. */
   get(url: string, options?: { headers?: Record<string, string> }): Promise<string | null>
-  post(url: string, body: FormData): Promise<string | null>
+  post(url: string, body: FormData, options?: PostOptions): Promise<string | null>
+}
+
+interface PostOptions {
+  headers?: Record<string, string>
+  timeoutMs?: number
 }
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>
@@ -35,17 +40,26 @@ export class PoliteHttpClient implements HttpClient {
     return this.request(url, { headers })
   }
 
-  post(url: string, body: FormData): Promise<string | null> {
-    return this.request(url, { method: 'POST', body })
+  post(
+    url: string,
+    body: FormData,
+    { headers = {}, timeoutMs }: PostOptions = {}
+  ): Promise<string | null> {
+    return this.request(url, { method: 'POST', body, headers }, timeoutMs)
   }
 
-  private async request(url: string, init: RequestInit): Promise<string | null> {
+  private async request(
+    url: string,
+    init: RequestInit,
+    timeoutMs = TIMEOUT_MS
+  ): Promise<string | null> {
     const { host } = new URL(url)
-    let response = await this.send(host, url, init)
+    const send = (): Promise<Response> => this.send(host, url, init, timeoutMs)
+    let response = await send()
     const retryMs = Number(response.headers.get('retry-after')) * 1000 || RETRY_MS
     if (BUSY_STATUSES.has(response.status) && retryMs <= LONGEST_RETRY_MS) {
       this.nextSlot.set(host, Math.max(Date.now() + retryMs, this.nextSlot.get(host) ?? 0))
-      response = await this.send(host, url, init)
+      response = await send()
     }
     if (response.status === 404) return null
     // DBLP answers 202 with a bot check instead of data.
@@ -55,11 +69,16 @@ export class PoliteHttpClient implements HttpClient {
     return response.text()
   }
 
-  private async send(host: string, url: string, init: RequestInit): Promise<Response> {
+  private async send(
+    host: string,
+    url: string,
+    init: RequestInit,
+    timeoutMs: number
+  ): Promise<Response> {
     await this.waitForTurn(host)
     const headers = { 'User-Agent': this.options.userAgent(), ...init.headers }
     try {
-      const signal = AbortSignal.timeout(TIMEOUT_MS)
+      const signal = AbortSignal.timeout(timeoutMs)
       return await this.options.fetch(url, { ...init, headers, signal })
     } catch (error) {
       throw new SourceUnavailableError(`${host} could not be reached`, { cause: error })

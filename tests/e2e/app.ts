@@ -48,17 +48,19 @@ async function savePages(started: readonly RunningApp[], testInfo: TestInfo): Pr
   }
 }
 
-async function launchApp(
-  folder = mkdtempSync(join(tmpdir(), 'whylight-e2e-'))
-): Promise<RunningApp> {
+async function launchApp(existing?: string): Promise<RunningApp> {
+  const folder = existing ?? mkdtempSync(join(tmpdir(), 'whylight-e2e-'))
   const env = Object.fromEntries(
     Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
   )
   // Set in some terminals, and it would start Electron as plain Node.
   delete env['ELECTRON_RUN_AS_NODE']
+  // The packaged app, to test what users install. Without it, the build in `out` runs.
+  const packaged = process.env['WHYLIGHT_EXECUTABLE']
   const app = await _electron.launch({
+    ...(packaged && { executablePath: resolve(packaged) }),
     args: [
-      '.',
+      ...(packaged ? [] : ['.']),
       `--user-data-dir=${join(folder, 'electron')}`,
       // Tests never reach the internet: every address fails to resolve.
       '--host-resolver-rules=MAP * ~NOTFOUND'
@@ -71,6 +73,7 @@ async function launchApp(
   })
   const page = await app.firstWindow()
   page.setDefaultTimeout(10_000)
+  if (!existing) await page.getByRole('button', { name: 'Start reading' }).click()
   return { app, page, folder }
 }
 
@@ -110,15 +113,25 @@ export async function importPapers(
   await page.getByRole('button', { name: 'Add papers' }).click()
 }
 
+const DRAG_ATTEMPTS = 3
+
 /** Selects from the start of one text to the end of another, like dragging over them. */
 export async function selectText(page: Page, from: string, to = from): Promise<void> {
   const start = await edgeOf(page, from, 'start')
   const end = await edgeOf(page, to, 'end')
-  await page.mouse.move(start.x, start.y)
-  await page.mouse.down()
-  await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 4 })
-  await page.mouse.move(end.x, end.y, { steps: 4 })
-  await page.mouse.up()
+  for (let attempt = 1; attempt <= DRAG_ATTEMPTS; attempt++) {
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 4 })
+    await page.mouse.move(end.x, end.y, { steps: 4 })
+    // On CI, Chromium sometimes stops extending the selection although every move arrives. The app
+    // does nothing at that point, so the drag is repeated instead of failing the test.
+    const isWhole = await page.evaluate((text) => String(getSelection()).endsWith(text), to)
+    if (!isWhole) await page.evaluate(() => getSelection()?.removeAllRanges())
+    await page.mouse.up()
+    if (isWhole) return
+  }
+  throw new Error(`Could not select "${from}" to "${to}"`)
 }
 
 async function edgeOf(
@@ -148,14 +161,15 @@ export const fixture = (name: string): string => resolve('tests/fixtures', name)
 export const highlightCard = (page: Page, text: string): ReturnType<Page['locator']> =>
   page.getByRole('complementary', { name: 'Highlights' }).locator('article', { hasText: text })
 
-/** Selects text, picks a kind with its key and writes the reason. */
+/** Selects text, up to the end of `to`, picks a kind with its key and writes the reason. */
 export async function highlightWithReason(
   page: Page,
   text: string,
   key: string,
-  reason: string
+  reason: string,
+  to = text
 ): Promise<void> {
-  await selectText(page, text)
+  await selectText(page, text, to)
   await expect(page.getByRole('dialog', { name: 'New highlight' })).toBeVisible()
   await page.keyboard.press(key)
   const editor = page.getByRole('dialog', { name: 'Edit highlight' })

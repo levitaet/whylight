@@ -1,7 +1,7 @@
 import type { Database } from 'better-sqlite3'
 import type { LibraryFile, Paper } from '../../shared/entities'
+import type { PaperIds } from '../../shared/identifiers'
 import { decodeRow, decodeRows } from '../db/row-codec'
-import type { PdfCandidate } from './candidate'
 
 export interface PaperMatch {
   paperId: string
@@ -24,11 +24,11 @@ export class PaperMatcher {
   }
 
   /** Papers that look like the same work, best evidence first, each paper once. */
-  sameWork({ file, ids }: PdfCandidate): PaperMatch[] {
+  sameWork({ fingerprint, ids }: { fingerprint: string | null; ids: PaperIds }): PaperMatch[] {
     const matches: PaperMatch[] = [
       ...this.papersWhere(
         `id IN (SELECT paper_id FROM files WHERE fingerprint = ? AND deleted_at IS NULL)`,
-        file.fingerprint
+        fingerprint
       ).map(({ id }) => ({ paperId: id, by: 'fingerprint' as const })),
       ...this.papersWhere('doi = ?', ids.doi).map(({ id }) => ({
         paperId: id,

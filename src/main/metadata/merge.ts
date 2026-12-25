@@ -28,6 +28,7 @@ const DEFAULT_ORDER: readonly SourceId[] = [
   'openalex',
   'semantic_scholar',
   'arxiv',
+  'zotero',
   'grobid'
 ]
 
@@ -46,7 +47,10 @@ const PREFERRED: { [F in LockableField]?: readonly SourceId[] } = {
 export function mergeRecords(records: readonly SourceRecord[]): MergedMetadata {
   const inOrder = (field: LockableField): SourceRecord[] => {
     const order = [...new Set([...(PREFERRED[field] ?? []), ...DEFAULT_ORDER])]
-    return records.toSorted((a, b) => order.indexOf(a.source) - order.indexOf(b.source))
+    // Plug-ins come last: they fill gaps, and don't overrule the sources Whylight chose.
+    const rank = (source: SourceId): number =>
+      order.includes(source) ? order.indexOf(source) : order.length
+    return records.toSorted((a, b) => rank(a.source) - rank(b.source))
   }
 
   const values: Partial<Record<BibField, Sourced<unknown>>> = {}

@@ -9,9 +9,9 @@ export interface TestLibrary {
 }
 
 /** A migrated in-memory library whose clock moves one second per call. */
-export function createTestLibrary(): TestLibrary {
+export function createTestLibrary(start = '2026-06-01T10:00:00.000Z'): TestLibrary {
   const db = openDatabase(':memory:')
-  let tick = Date.parse('2026-06-01T10:00:00.000Z')
+  let tick = Date.parse(start)
   const now = (): string => new Date((tick += 1000)).toISOString()
   return { db, bus: new CommandBus(db, now) }
 }

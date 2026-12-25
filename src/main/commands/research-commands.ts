@@ -219,7 +219,7 @@ function freeKey({ db }: CommandContext, base: string): string {
 }
 
 /** Papers in the trash keep their key, because they can come back. */
-const isKeyTaken = (db: ReadDatabase, key: string, exceptId = ''): boolean =>
+export const isKeyTaken = (db: ReadDatabase, key: string, exceptId = ''): boolean =>
   db
     .prepare('SELECT 1 FROM papers WHERE citation_key = ? COLLATE NOCASE AND id <> ?')
     .get(key, exceptId) !== undefined

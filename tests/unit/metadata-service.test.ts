@@ -1,13 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { RetryLaterError } from '../../src/main/jobs/job-queue'
+import { SourceUnavailableError } from '../../src/main/metadata/http-client'
+import type { HeaderReader } from '../../src/main/metadata/metadata-source'
 import type { MetadataService } from '../../src/main/metadata/metadata-service'
 import { author } from '../../src/main/metadata/normalize'
 import { getPaper } from '../../src/main/db/queries/papers'
 import type { MetadataState } from '../../src/shared/entities'
-import type { AuthorRecord } from '../../src/shared/metadata'
+import type { AuthorRecord, SourceRecord } from '../../src/shared/metadata'
 import type { PaperDetail } from '../../src/shared/views'
 import { createLibrary, type LibraryHarness } from '../helpers/library'
-import { createMetadata, FakeSource, LANTERNS, record } from '../helpers/metadata'
+import { createMetadata, FakeSource, fetched, LANTERNS, record } from '../helpers/metadata'
 
 interface Scene extends LibraryHarness {
   paperId: string
@@ -297,3 +299,68 @@ async function readTides(): Promise<{ titleGuess: string | null; pages: string[]
   const { createPdfReader, fixture } = await import('../helpers/pdf')
   return createPdfReader().analyze(fixture('tides.pdf'))
 }
+
+describe('papers that only GROBID can read', () => {
+  const header = (values: SourceRecord['values']): HeaderReader => ({
+    id: 'grobid',
+    read: vi.fn(async () => fetched(record('grobid', values))),
+    parse: (raw) => raw as SourceRecord
+  })
+
+  /** A paper without ids whose title could not be guessed from the PDF. */
+  async function unreadable(
+    headerReader: HeaderReader,
+    ...sources: FakeSource[]
+  ): Promise<{ paper: PaperDetail['paper']; metadata: MetadataService; paperId: string }> {
+    const library = createLibrary()
+    const { paperId } = await library.importFixture('lanterns-v1.pdf')
+    library.db
+      .prepare(`UPDATE papers SET doi = NULL, arxiv_id = NULL, title = 'Microsoft Word - draft7'`)
+      .run()
+    const metadata = createMetadata(library, sources, headerReader)
+    await metadata.lookUp(paperId)
+    return { paper: getPaper(library.db, paperId, () => false).paper, metadata, paperId }
+  }
+
+  it('looks the paper up again by the DOI that GROBID found', async () => {
+    const { paper } = await unreadable(
+      header({ doi: '10.1/x' }),
+      new FakeSource('crossref', [record('crossref', { doi: '10.1/x', year: 2024 })])
+    )
+    expect(paper).toMatchObject({ title: LANTERNS, year: 2024, metadataState: 'found' })
+  })
+
+  it('uses what GROBID read when nobody else knows the paper', async () => {
+    const { paper, metadata, paperId } = await unreadable(
+      header({ year: 2023 }),
+      new FakeSource('crossref')
+    )
+    expect(paper).toMatchObject({ title: LANTERNS, year: 2023, metadataState: 'found' })
+    expect(metadata.alternatives(paperId)).toEqual([])
+  })
+
+  it('does not trust a title that is not on the first page', async () => {
+    const { paper } = await unreadable(header({ title: 'Tide Tables' }), new FakeSource('crossref'))
+    expect(paper.metadataState).toBe('not_found')
+  })
+
+  it('finishes the lookup without GROBID when it is down', async () => {
+    const down: HeaderReader = {
+      ...header({}),
+      read: () => Promise.reject(new SourceUnavailableError('localhost could not be reached'))
+    }
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    const { paper } = await unreadable(down, new FakeSource('crossref'))
+    expect(paper.metadataState).toBe('not_found')
+  })
+
+  it('is not asked when the free sources know the paper', async () => {
+    const reader = header({})
+    const { arxivId } = await idsOfLanterns()
+    const library = createLibrary()
+    const { paperId } = await library.importFixture('lanterns-v1.pdf')
+    const known = new FakeSource('arxiv', [record('arxiv', { arxivId })])
+    await createMetadata(library, [known], reader).lookUp(paperId)
+    expect(reader.read).not.toHaveBeenCalled()
+  })
+})

@@ -2,7 +2,7 @@
   import { untrack } from 'svelte'
   import type { AuthorEntry } from '../../../shared/commands'
   import type { FieldSource } from '../../../shared/entities'
-  import { SOURCE_NAMES, type FieldAlternative, type LockableField } from '../../../shared/metadata'
+  import { sourceName, type FieldAlternative, type LockableField } from '../../../shared/metadata'
   import { truncate } from '../../../shared/text'
   import type { PaperDetail } from '../../../shared/views'
   import Dialog from '../components/Dialog.svelte'
@@ -100,7 +100,7 @@
               title={value}
               onclick={() => (draft[field] = value)}
             >
-              {SOURCE_NAMES[source]}: {truncate(value, 80)}
+              {sourceName(source)}: {truncate(value, 80)}
             </button>
           {/if}
         {/each}

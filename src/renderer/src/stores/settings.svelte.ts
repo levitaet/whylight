@@ -5,6 +5,7 @@ const darkSystem = window.matchMedia('(prefers-color-scheme: dark)')
 
 class SettingsState {
   value = $state<Settings>(DEFAULT_SETTINGS)
+  isLoaded = $state(false)
   private systemIsDark = $state(darkSystem.matches)
 
   readonly theme = $derived(
@@ -15,6 +16,7 @@ class SettingsState {
     darkSystem.addEventListener('change', ({ matches }) => (this.systemIsDark = matches))
     window.whylight.on('settingsChanged', (settings) => (this.value = settings))
     this.value = await window.whylight.settings.get()
+    this.isLoaded = true
   }
 
   async update(patch: Partial<Settings>): Promise<void> {

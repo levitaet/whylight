@@ -1,6 +1,10 @@
 import { SourceUnavailableError } from '../../src/main/metadata/http-client'
 import { LookupStatus } from '../../src/main/metadata/lookup-status'
-import type { FetchedRecord, MetadataSource } from '../../src/main/metadata/metadata-source'
+import type {
+  FetchedRecord,
+  HeaderReader,
+  MetadataSource
+} from '../../src/main/metadata/metadata-source'
 import { MetadataService } from '../../src/main/metadata/metadata-service'
 import { author } from '../../src/main/metadata/normalize'
 import type { PaperIds } from '../../src/shared/identifiers'
@@ -62,11 +66,27 @@ export class FakeSource implements MetadataSource {
   }
 }
 
+const NO_HEADER_READER: HeaderReader = {
+  id: 'grobid',
+  read: async () => null,
+  parse: (raw) => raw as SourceRecord
+}
+
 export function createMetadata(
   library: LibraryHarness,
-  sources: MetadataSource[]
+  sources: MetadataSource[],
+  headerReader: HeaderReader = NO_HEADER_READER
 ): MetadataService {
   const { db, bus, folder } = library
   const status = new LookupStatus(db, bus)
-  return new MetadataService({ db, bus, folder, sources, status, reader: createPdfReader() })
+  const reader = createPdfReader()
+  return new MetadataService({
+    db,
+    bus,
+    folder,
+    sources: () => sources,
+    headerReader,
+    status,
+    reader
+  })
 }

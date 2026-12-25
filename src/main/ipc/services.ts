@@ -2,6 +2,7 @@ import type { Database } from 'better-sqlite3'
 import { readFile } from 'node:fs/promises'
 import type { CommandBus } from '../commands/command-bus'
 import type { BackupService } from '../backup/backup-service'
+import type { MergeService } from '../backup/merge/merge-service'
 import {
   listHighlightExtras,
   listHighlightKinds,
@@ -33,11 +34,14 @@ import type { PendingWork } from '../jobs/pending-work'
 import type { ImportService } from '../library/import-service'
 import type { LibraryFolder } from '../library/library-folder'
 import type { Relinker } from '../library/relinker'
+import type { Grobid } from '../metadata/grobid'
 import type { MetadataService } from '../metadata/metadata-service'
+import type { PluginService } from '../plugins/plugin-service'
 import type { ReadingPositionStore } from '../reading-position-store'
 import type { SearchService } from '../search/search-service'
 import type { SittingStore } from '../sitting-store'
 import type { SettingsStore } from '../settings-store'
+import type { ZoteroImporter } from '../zotero/zotero-importer'
 import type { AppInfo } from '../../shared/api'
 import type { ImportProgress } from '../../shared/import'
 import type { ServiceHandlers } from './register'
@@ -50,13 +54,19 @@ export interface ServiceDependencies {
   importer: ImportService
   relinker: Relinker
   metadata: MetadataService
+  grobid: Grobid
   queue: JobQueue
   pendingWork: PendingWork
   positions: ReadingPositionStore
   sittings: SittingStore
   search: SearchService
   exporter: ExportService
+  plugins: PluginService
   backups: BackupService
+  merger: MergeService
+  zotero: ZoteroImporter
+  /** Where Zotero keeps its data unless told otherwise. */
+  zoteroFolder: string
   dialogs: Dialogs
   appInfo: () => AppInfo
   backupFolder: () => string
@@ -66,7 +76,7 @@ export interface ServiceDependencies {
 /** Maps the API contract to the code that does the work. No logic of its own belongs here. */
 export function createServices(deps: ServiceDependencies): ServiceHandlers {
   const { db, bus, settings, folder, importer, relinker, positions, backups, dialogs } = deps
-  const { metadata, queue, pendingWork, search, sittings, exporter } = deps
+  const { metadata, queue, pendingWork, search, sittings, exporter, plugins } = deps
   const isMissing = (fileName: string): boolean => !folder.has(fileName)
   const pathOfFile = (fileId: string): string => {
     const fileName = db.prepare('SELECT file_name FROM files WHERE id = ?').pluck().get(fileId)
@@ -100,7 +110,8 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
       search: (paperId, title) => metadata.search(paperId, title),
       choose: (paperId, source, externalId) => metadata.choose(paperId, source, externalId),
       useIdentifier: (paperId, text) => metadata.useIdentifier(paperId, text),
-      alternatives: (paperId) => metadata.alternatives(paperId)
+      alternatives: (paperId) => metadata.alternatives(paperId),
+      testGrobid: (address) => deps.grobid.isAlive(address)
     },
     profiles: {
       people: () => listPeople(db),
@@ -155,7 +166,15 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
       saveReport: (options) => exporter.saveReport(options),
       bibtex: (paperIds) => exporter.bibtex(paperIds),
       saveBibtex: (paperIds, name) => exporter.saveBibtex(paperIds, name),
-      saveMatrix: (matrixId) => exporter.saveMatrix(matrixId)
+      saveMatrix: (matrixId) => exporter.saveMatrix(matrixId),
+      saveWith: (exporterInfo, paperIds, name) => exporter.saveWith(exporterInfo, paperIds, name)
+    },
+    plugins: {
+      list: () => plugins.list(),
+      exporters: () => plugins.exporters(),
+      turnOn: (id, allowed) => plugins.turnOn(id, allowed),
+      turnOff: (id) => plugins.turnOff(id),
+      openFolder: () => dialogs.openFolder(plugins.folderPath())
     },
     trash: {
       list: () => listTrash(db)
@@ -170,7 +189,16 @@ export function createServices(deps: ServiceDependencies): ServiceHandlers {
         const result = await backups.replaceWith(path)
         bus.announceReplacement()
         return result
-      }
+      },
+      previewMerge: (path) => deps.merger.preview(path),
+      merge: (path, choices) => deps.merger.merge(path, choices)
+    },
+    zotero: {
+      async choose() {
+        const path = await dialogs.chooseFolder('Your Zotero data folder', deps.zoteroFolder)
+        return path ? deps.zotero.preview(path) : null
+      },
+      import: (path, kinds) => deps.zotero.import(path, kinds, deps.onImportProgress)
     },
     history: {
       undo: () => bus.undo(),

@@ -7,6 +7,7 @@ import { drawEdges, layoutGraph, type Point } from '../../src/renderer/src/resea
 import { IDLE_AFTER_MS, SittingTracker } from '../../src/renderer/src/reader/sitting-tracker'
 import { textWithin, type PageTextItem } from '../../src/shared/page-text'
 import type { CollectionSummary, Sitting } from '../../src/shared/views'
+import { SHORTCUTS, type ShortcutGroupName } from '../../src/renderer/src/stores/shortcut-catalog'
 
 describe('collection tree', () => {
   const collection = (
@@ -150,5 +151,19 @@ describe('text inside a box', () => {
     expect(textWithin(items, [90, 690, 400, 720])).toBe('first line')
     expect(textWithin(items, [90, 670, 126, 720])).toBe('first\nsecon')
     expect(textWithin(items, [300, 670, 400, 720])).toBe('')
+  })
+})
+
+describe('keyboard shortcuts', () => {
+  it('never uses the same keys twice where both would work', () => {
+    const keysIn = (group: ShortcutGroupName): string[] =>
+      Object.values<{ keys: readonly string[] }>(SHORTCUTS[group].actions).flatMap(
+        ({ keys }) => keys
+      )
+    for (const group of Object.keys(SHORTCUTS) as ShortcutGroupName[]) {
+      const keys = group === 'everywhere' ? [] : keysIn('everywhere')
+      const together = [...keys, ...keysIn(group)]
+      expect(new Set(together).size, group).toBe(together.length)
+    }
   })
 })

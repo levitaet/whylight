@@ -5,7 +5,9 @@ import { join } from 'node:path'
 import { resolveAppPaths } from './app-paths'
 import { AutoBackup } from './backup/auto-backup'
 import { BackupService } from './backup/backup-service'
+import { MergeService } from './backup/merge/merge-service'
 import { fileTimestamp } from './backup/file-timestamp'
+import { syncServiceOf } from './backup/synced-folder'
 import { CommandBus } from './commands/command-bus'
 import { runByName } from './commands/registry'
 import { openDatabase } from './db/connection'
@@ -24,10 +26,13 @@ import { PaperMatcher } from './library/paper-matcher'
 import { Relinker } from './library/relinker'
 import { TextIndexer } from './library/text-indexer'
 import { setAppMenu } from './menu'
+import { Grobid } from './metadata/grobid'
 import { PoliteHttpClient } from './metadata/http-client'
 import { LookupStatus } from './metadata/lookup-status'
 import { MetadataService } from './metadata/metadata-service'
 import { createSources, minIntervalOf } from './metadata/sources'
+import { PluginFolder } from './plugins/plugin-folder'
+import { PluginService } from './plugins/plugin-service'
 import createPdfWorker from './pdf/worker?nodeWorker'
 import { WorkerPdfReader } from './pdf/worker-reader'
 import { ReadingPositionStore } from './reading-position-store'
@@ -35,6 +40,7 @@ import { SearchService } from './search/search-service'
 import { SettingsStore } from './settings-store'
 import { SittingStore } from './sitting-store'
 import { createMainWindow } from './window'
+import { ZoteroImporter } from './zotero/zotero-importer'
 
 /** The composition root: the one place that creates services and connects them. */
 function start(): void {
@@ -56,15 +62,26 @@ function start(): void {
   const relinker = new Relinker(db, bus, folder, reader, pageTexts)
   const matcher = new PaperMatcher(db)
   const importer = new ImportService({ db, bus, folder, reader, matcher, relinker, pageTexts })
-  const http = new PoliteHttpClient({
-    // Read at call time, so tests can answer for the network. Uses the system's proxy settings.
-    fetch: (url, init) => net.fetch(url, init),
-    minInterval: minIntervalOf,
-    userAgent: () => `Whylight/${app.getVersion()}`
-  })
+  const http = createHttpClient()
   const sources = createSources(http, () => settings.get())
+  const plugins = new PluginService({
+    folder: new PluginFolder(join(paths.dataFolder, 'Plug-ins')),
+    bus,
+    settings,
+    // A redirect could lead a plug-in to an address it wasn't allowed.
+    http: createHttpClient({ redirect: 'error' })
+  })
+  const grobid = new Grobid(http, () => settings.get().grobidUrl)
   const status = new LookupStatus(db, bus)
-  const metadata = new MetadataService({ db, bus, sources, reader, folder, status })
+  const metadata = new MetadataService({
+    db,
+    bus,
+    sources: () => [...sources, ...plugins.sources()],
+    headerReader: grobid,
+    reader,
+    folder,
+    status
+  })
   const indexer = new TextIndexer(pageTexts, folder, reader)
   const queue = new JobQueue(new JobStore(db), {
     metadata: {
@@ -80,7 +97,11 @@ function start(): void {
     appVersion: app.getVersion(),
     safetyFolder
   })
-  const autoBackup = new AutoBackup(db, backups, settings, backupFolder)
+  const merger = new MergeService(db, bus, folder)
+  const autoBackup = new AutoBackup(db, backups, settings, {
+    chosen: backupFolder,
+    fallback: safetyFolder
+  })
 
   const search = new SearchService(db)
   const dialogs = new Dialogs(() => window)
@@ -90,7 +111,8 @@ function start(): void {
     folder,
     search,
     printPage,
-    chooseTarget: (name, type) => dialogs.chooseTarget(name, type)
+    chooseTarget: (name, type) => dialogs.chooseTarget(name, type),
+    plugins
   })
 
   registerIpc(
@@ -102,20 +124,26 @@ function start(): void {
       importer,
       relinker,
       metadata,
+      grobid,
       queue,
       pendingWork,
       backups,
+      merger,
       backupFolder,
       positions: new ReadingPositionStore(db),
       sittings: new SittingStore(db),
       search,
       exporter,
+      plugins,
+      zotero: new ZoteroImporter({ db, bus, folder, reader, matcher, pageTexts }),
+      zoteroFolder: join(app.getPath('home'), 'Zotero'),
       dialogs,
       appInfo: () => ({
         version: app.getVersion(),
         dataFolder: paths.dataFolder,
         libraryFolder: libraryFolder(),
-        backupFolder: backupFolder()
+        backupFolder: backupFolder(),
+        dataSyncedBy: syncServiceOf(paths.dataFolder)
       }),
       onImportProgress: (progress) => sendEvent(window.webContents, 'importProgress', progress)
     }),
@@ -140,12 +168,27 @@ function start(): void {
   closeAfter(async () => {
     queue.stop()
     try {
-      await autoBackup.runIfNeeded()
+      const backup = await autoBackup.runIfNeeded()
+      if (backup?.problem) {
+        dialog.showErrorBox(
+          'Whylight could not reach your backup folder',
+          `Your library was backed up on this computer instead:\n${backup.path}\n\n${backup.problem.message}`
+        )
+      }
     } catch (error) {
       dialog.showErrorBox('Whylight could not back up your library', String(error))
     }
     await reader.close()
     db.close()
+  })
+}
+
+function createHttpClient(defaults: RequestInit = {}): PoliteHttpClient {
+  return new PoliteHttpClient({
+    // Read at call time, so tests can answer for the network. Uses the system's proxy settings.
+    fetch: (url, init) => net.fetch(url, { ...defaults, ...init }),
+    minInterval: minIntervalOf,
+    userAgent: () => `Whylight/${app.getVersion()}`
   })
 }
 

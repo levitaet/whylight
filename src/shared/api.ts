@@ -1,5 +1,13 @@
 import type { CommandInput, CommandName, CommandResult } from './commands'
-import type { BackupResult, RestorePreview, RestoreResult } from './backup'
+import type { ZoteroKinds, ZoteroPreview, ZoteroResult } from './zotero'
+import type {
+  BackupResult,
+  MergeChoices,
+  MergeResult,
+  MergeSummary,
+  RestorePreview,
+  RestoreResult
+} from './backup'
 import type {
   CustomField,
   Highlight,
@@ -16,6 +24,7 @@ import type { AttachSummary, ImportOutcome, ImportProgress } from './import'
 import type { Job } from './jobs'
 import type { CandidateList, FieldAlternative, SourceId } from './metadata'
 import type { ClipView, LinkView, MatrixView, PaperGraph, ReportOptions } from './research'
+import type { PluginExporter, PluginPermissions, PluginView } from './plugins'
 import type { SearchHit, SearchQuery, SearchResults } from './search'
 import type { Settings } from './settings'
 import type {
@@ -54,6 +63,8 @@ export interface AppInfo {
   dataFolder: string
   libraryFolder: string
   backupFolder: string
+  /** The service that seems to sync the live database, which could damage it. */
+  dataSyncedBy: string | null
 }
 
 /** Reads and services, grouped by domain. Writes go through `run`. */
@@ -88,6 +99,8 @@ export interface WhylightServices {
     useIdentifier(paperId: string, text: string): Promise<boolean>
     /** Other values the sources gave, from their saved answers. */
     alternatives(paperId: string): Promise<FieldAlternative[]>
+    /** Whether GROBID answers at an address. */
+    testGrobid(address: string): Promise<boolean>
   }
   profiles: {
     people(): Promise<PersonSummary[]>
@@ -148,6 +161,21 @@ export interface WhylightServices {
     bibtex(paperIds: string[]): Promise<string>
     saveBibtex(paperIds: string[], name: string): Promise<string | null>
     saveMatrix(matrixId: string): Promise<string | null>
+    saveWith(
+      exporter: Pick<PluginExporter, 'pluginId' | 'id'>,
+      paperIds: string[],
+      name: string
+    ): Promise<string | null>
+  }
+  plugins: {
+    /** Reads the plug-ins folder again. */
+    list(): Promise<PluginView[]>
+    /** What the plug-ins that are on can export. */
+    exporters(): Promise<PluginExporter[]>
+    /** Fails if the plug-in now asks for more than `allowed`. */
+    turnOn(id: string, allowed: PluginPermissions): Promise<void>
+    turnOff(id: string): Promise<void>
+    openFolder(): Promise<void>
   }
   trash: {
     list(): Promise<TrashItem[]>
@@ -157,6 +185,14 @@ export interface WhylightServices {
     /** Asks for a backup file and previews it. Null when the user cancels. */
     choose(): Promise<RestorePreview | null>
     restore(path: string): Promise<RestoreResult>
+    /** Says what merging would do. Changes nothing. */
+    previewMerge(path: string): Promise<MergeSummary>
+    merge(path: string, choices: MergeChoices): Promise<MergeResult>
+  }
+  zotero: {
+    /** Asks for a Zotero data folder and says what is in it. Null when the user cancels. */
+    choose(): Promise<ZoteroPreview | null>
+    import(folder: string, kinds: ZoteroKinds): Promise<ZoteroResult>
   }
   history: {
     undo(): Promise<string | null>
@@ -209,7 +245,14 @@ export const SERVICE_METHODS: MethodNames = {
     readPdf: true,
     showInFolder: true
   },
-  metadata: { lookUp: true, search: true, choose: true, useIdentifier: true, alternatives: true },
+  metadata: {
+    lookUp: true,
+    search: true,
+    choose: true,
+    useIdentifier: true,
+    alternatives: true,
+    testGrobid: true
+  },
   profiles: { people: true, person: true, venues: true, venue: true },
   jobs: { list: true, retry: true, dismiss: true, retryWaiting: true },
   highlights: { list: true, kinds: true, extras: true, ofProject: true },
@@ -238,10 +281,13 @@ export const SERVICE_METHODS: MethodNames = {
     saveReport: true,
     bibtex: true,
     saveBibtex: true,
-    saveMatrix: true
+    saveMatrix: true,
+    saveWith: true
   },
+  plugins: { list: true, exporters: true, turnOn: true, turnOff: true, openFolder: true },
   trash: { list: true },
-  backup: { create: true, choose: true, restore: true },
+  backup: { create: true, choose: true, restore: true, previewMerge: true, merge: true },
+  zotero: { choose: true, import: true },
   history: { undo: true, redo: true, state: true, ofItem: true },
   settings: { get: true, update: true }
 }

@@ -36,6 +36,8 @@ flowchart LR
 | `src/main/backup`   | Export, restore, merge                                         |
 | `src/main/export`   | Reports, BibTeX and CSV                                        |
 | `src/main/jobs`     | Persistent background queue                                    |
+| `src/main/zotero`   | Import from Zotero                                             |
+| `src/main/plugins`  | Plug-ins and the sandbox they run in                           |
 | `src/main/ipc`      | Maps the API contract to the code above                        |
 | `src/preload`       | Exposes `window.whylight`, nothing else                        |
 | `src/renderer`      | Svelte UI and the pdf.js reader                                |
@@ -54,5 +56,6 @@ dependencies. Everything else receives what it needs, so tests can use an in-mem
 6. The renderer never touches Node or SQLite.
 7. The schema changes only through new numbered migrations.
 8. Extension points are registries: metadata sources, highlight kinds, exporters, report templates.
+   [Plug-ins](PLUGINS.md) add to them.
 
 See also: [database model](DATABASE.md), [app flow](APP-FLOW.md), [decisions](decisions/README.md).

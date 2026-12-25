@@ -8,6 +8,7 @@ import { displayTitle } from '../db/queries/papers'
 import { decodeRow } from '../db/row-codec'
 import type { PdfReader } from '../pdf/pdf-reader'
 import { readCandidate, type PdfCandidate } from './candidate'
+import { describeFailure } from './describe-failure'
 import { sha256Of, type LibraryFolder } from './library-folder'
 import type { PageTextStore } from './page-text-store'
 import type { PaperMatcher } from './paper-matcher'
@@ -96,7 +97,10 @@ export class ImportService {
     if (known) return this.welcomeBack(known, path)
 
     const candidate = await readCandidate(reader, path)
-    const matches = matcher.sameWork(candidate)
+    const matches = matcher.sameWork({
+      fingerprint: candidate.file.fingerprint,
+      ids: candidate.ids
+    })
     const waiting = matches.filter(({ paperId }) => this.isWaitingForPdf(paperId))
     if (waiting.length === 1) {
       const { paperId } = waiting[0]
@@ -152,13 +156,4 @@ export class ImportService {
   private paper(id: string): Paper {
     return decodeRow<Paper>(this.deps.db.prepare('SELECT * FROM papers WHERE id = ?').get(id))
   }
-}
-
-function describeFailure(error: unknown): string {
-  if (error instanceof Error) {
-    if (error.name === 'PasswordException') return 'This PDF is protected by a password.'
-    if (/invalid pdf/i.test(error.message)) return 'This file is not a readable PDF.'
-    return error.message
-  }
-  return String(error)
 }

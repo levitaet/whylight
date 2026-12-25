@@ -3,19 +3,17 @@ import { BACKUP_EXTENSION } from '../shared/backup'
 import type { FileType } from './export/export-service'
 import { safeName } from './library/library-folder'
 
-const FILE_TYPE_NAMES: Record<FileType, string> = {
-  md: 'Markdown',
-  pdf: 'PDF',
-  bib: 'BibTeX',
-  csv: 'Spreadsheet (CSV)'
-}
-
 /** Windows' own dialogs, attached to the app window. */
 export class Dialogs {
   constructor(private readonly window: () => BrowserWindow) {}
 
-  async chooseFolder(title: string): Promise<string | null> {
-    return (await this.open({ title, properties: ['openDirectory', 'createDirectory'] }))[0] ?? null
+  async chooseFolder(title: string, defaultPath?: string): Promise<string | null> {
+    const [path] = await this.open({
+      title,
+      defaultPath,
+      properties: ['openDirectory', 'createDirectory']
+    })
+    return path ?? null
   }
 
   choosePdfs(): Promise<string[]> {
@@ -46,12 +44,17 @@ export class Dialogs {
   }
 
   /** Where to save an export. The last folder used is offered again by Windows. */
-  async chooseTarget(suggestedName: string, type: FileType): Promise<string | null> {
+  async chooseTarget(suggestedName: string, { name, extension }: FileType): Promise<string | null> {
     const { filePath } = await dialog.showSaveDialog(this.window(), {
-      defaultPath: `${safeName(suggestedName)}.${type}`,
-      filters: [{ name: FILE_TYPE_NAMES[type], extensions: [type] }]
+      defaultPath: `${safeName(suggestedName)}.${extension}`,
+      filters: [{ name, extensions: [extension] }]
     })
     return filePath || null
+  }
+
+  async openFolder(path: string): Promise<void> {
+    const problem = await shell.openPath(path)
+    if (problem) throw new Error(problem)
   }
 
   showInFolder(path: string): void {
