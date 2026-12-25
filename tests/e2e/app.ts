@@ -161,14 +161,15 @@ export const fixture = (name: string): string => resolve('tests/fixtures', name)
 export const highlightCard = (page: Page, text: string): ReturnType<Page['locator']> =>
   page.getByRole('complementary', { name: 'Highlights' }).locator('article', { hasText: text })
 
-/** Selects text, picks a kind with its key and writes the reason. */
+/** Selects text, up to the end of `to`, picks a kind with its key and writes the reason. */
 export async function highlightWithReason(
   page: Page,
   text: string,
   key: string,
-  reason: string
+  reason: string,
+  to = text
 ): Promise<void> {
-  await selectText(page, text)
+  await selectText(page, text, to)
   await expect(page.getByRole('dialog', { name: 'New highlight' })).toBeVisible()
   await page.keyboard.press(key)
   const editor = page.getByRole('dialog', { name: 'Edit highlight' })

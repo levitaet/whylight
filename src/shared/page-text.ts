@@ -34,7 +34,7 @@ export function buildPageText(items: readonly Pick<PageTextItem, 'str' | 'hasEOL
 const ASCENT = 0.8
 const DESCENT = 0.22
 
-/** One box per line for a text range. Assumes evenly wide characters, which is close enough. */
+/** One box per line for a text range. */
 export function measureRange(
   items: readonly PageTextItem[],
   start: number,
@@ -48,10 +48,11 @@ export function measureRange(
     if (from >= to || str.trim() === '') return
     const [, , , , x, y] = transform
     const size = Math.hypot(transform[2], transform[3])
+    const at = letterEdges(str)
     const box: PdfRect = [
-      x + (width * from) / str.length,
+      x + width * at[from],
       y - size * DESCENT,
-      x + (width * to) / str.length,
+      x + width * at[to],
       y + size * ASCENT
     ]
     const line = lines.at(-1)
@@ -61,6 +62,36 @@ export function measureRange(
   return lines.map(roundRect)
 }
 
+/** Typical widths of letters in print, in thousandths of the font size. Others count as 500. */
+const LETTER_WIDTHS: readonly (readonly [letters: string, width: number])[] = [
+  [" .,;:'|", 260],
+  ['ijl', 278],
+  ['ftrI!()[]-', 333],
+  ['sJ', 400],
+  ['acez?', 444],
+  ['ABCDEFGHKLNOPQRSTUVXYZw', 690],
+  ['m', 778],
+  ['MW%@—', 920]
+]
+const widthOf = new Map<string, number>(
+  LETTER_WIDTHS.flatMap(([letters, width]) =>
+    [...letters].map((letter): [string, number] => [letter, width])
+  )
+)
+
+/**
+ * Where each letter begins, from 0 to 1, and where the last one ends. A PDF only gives the width of
+ * the whole piece of text, so this is an estimate.
+ */
+function letterEdges(text: string): number[] {
+  const edges = [0]
+  for (let index = 0; index < text.length; index++) {
+    edges.push(edges[index] + (widthOf.get(text[index]) ?? 500))
+  }
+  const total = edges[text.length]
+  return edges.map((edge) => edge / total)
+}
+
 /** The text of the characters whose centers are in a box, line by line. */
 export function textWithin(items: readonly PageTextItem[], [x0, y0, x1, y1]: PdfRect): string {
   let text = ''
@@ -68,9 +99,11 @@ export function textWithin(items: readonly PageTextItem[], [x0, y0, x1, y1]: Pdf
     const [, , , , x, y] = transform
     const center = y + (Math.hypot(transform[2], transform[3]) * (ASCENT - DESCENT)) / 2
     if (center >= y0 && center <= y1) {
-      text += [...str]
-        .filter((_, index, letters) => {
-          const at = x + (width * (index + 0.5)) / letters.length
+      const edges = letterEdges(str)
+      text += str
+        .split('')
+        .filter((_, index) => {
+          const at = x + (width * (edges[index] + edges[index + 1])) / 2
           return at >= x0 && at <= x1
         })
         .join('')

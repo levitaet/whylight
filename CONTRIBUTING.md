@@ -9,3 +9,9 @@
 
 Never commit PDFs, databases, backups or tokens. Test PDFs in `tests/fixtures` must be synthetic or
 openly licensed.
+
+## Releasing
+
+1. In `CHANGELOG.md`, replace "not released yet" with the date, and set the same version in `package.json`.
+2. Push a tag such as `v0.1.0`. GitHub builds the installer, tests the packaged app and drafts a release.
+3. Install the draft's `setup.exe` once by hand, then publish the draft.

@@ -19,7 +19,8 @@
     "build:win": "npm run build && electron-builder --win",
     "format:check": "prettier --plugin prettier-plugin-svelte --check .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "screenshots": "playwright test -c tests/screenshots"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",

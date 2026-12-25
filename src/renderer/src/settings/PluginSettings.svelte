@@ -101,6 +101,11 @@
 {/if}
 
 <style>
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
   ul {
     display: flex;
     flex-direction: column;

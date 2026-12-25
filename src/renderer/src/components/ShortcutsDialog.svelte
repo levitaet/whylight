@@ -23,20 +23,22 @@
 </script>
 
 <Dialog title="Keyboard shortcuts" isWide {onclose}>
-  <div class="groups">
-    {#each groups as { title, items } (title)}
-      <section>
-        <h3>{title}</h3>
-        <dl>
-          {#each items as { label, keys } (label)}
-            <dt>{label}</dt>
-            <dd>
-              {#each keys.split(/\+(?=.)/) as key (key)}<kbd>{key}</kbd>{/each}
-            </dd>
-          {/each}
-        </dl>
-      </section>
-    {/each}
+  <div class="scroll">
+    <div class="groups">
+      {#each groups as { title, items } (title)}
+        <section>
+          <h3>{title}</h3>
+          <dl>
+            {#each items as { label, keys } (label)}
+              <dt>{label}</dt>
+              <dd>
+                {#each keys.split(/\+(?=.)/) as key (key)}<kbd>{key}</kbd>{/each}
+              </dd>
+            {/each}
+          </dl>
+        </section>
+      {/each}
+    </div>
   </div>
   {#snippet actions()}
     <button class="button primary" onclick={onclose}>Close</button>
@@ -44,9 +46,11 @@
 </Dialog>
 
 <style>
-  .groups {
-    max-height: 60vh;
+  .scroll {
+    max-height: 62vh;
     overflow-y: auto;
+  }
+  .groups {
     columns: 2;
     column-gap: 32px;
   }

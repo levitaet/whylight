@@ -27,6 +27,7 @@ The first version.
 - Search across papers, notes, reasons and highlights, forgiving typos.
 - Collections, tags, saved searches and projects with open questions.
 - Links between papers and highlights, comparison tables, handwritten notes, reports, BibTeX and CSV.
+- Plug-ins for more metadata sources, export formats, highlight kinds and report templates.
 
 **Keep**
 
