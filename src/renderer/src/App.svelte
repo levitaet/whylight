@@ -1,14 +1,17 @@
 <script lang="ts">
   import ImportStatus from './components/ImportStatus.svelte'
+  import ShortcutsDialog from './components/ShortcutsDialog.svelte'
   import Sidebar from './components/Sidebar.svelte'
   import Toasts from './components/Toasts.svelte'
+  import WelcomeDialog from './components/WelcomeDialog.svelte'
+  import { help } from './stores/help.svelte'
   import { history } from './stores/history.svelte'
   import { importer } from './stores/importer.svelte'
   import { jobs } from './stores/jobs.svelte'
   import { kinds } from './stores/kinds.svelte'
   import { navigation } from './stores/navigation.svelte'
   import { settings } from './stores/settings.svelte'
-  import { shortcuts } from './stores/shortcuts.svelte'
+  import { shortcuts } from './stores/shortcuts'
   import { tagNames } from './stores/tag-names.svelte'
   import { toasts } from './stores/toasts.svelte'
   import ComparisonsView from './views/ComparisonsView.svelte'
@@ -42,19 +45,14 @@
   })
 
   $effect(() =>
-    shortcuts.register([
-      { keys: 'Ctrl+Z', label: 'Undo', group: 'Everywhere', run: () => void history.undo() },
-      { keys: 'Ctrl+Y', label: 'Redo', group: 'Everywhere', run: () => void history.redo() },
-      { keys: 'Ctrl+Shift+Z', label: 'Redo', group: 'Everywhere', run: () => void history.redo() },
-      {
-        keys: 'Ctrl+K',
-        label: 'Search everything',
-        group: 'Everywhere',
-        run: () => navigation.go({ name: 'search' })
-      },
-      { keys: 'Alt+Left', label: 'Back', group: 'Everywhere', run: () => navigation.back() },
-      { keys: 'Alt+Right', label: 'Forward', group: 'Everywhere', run: () => navigation.forward() }
-    ])
+    shortcuts.bind('everywhere', {
+      search: () => navigation.go({ name: 'search' }),
+      undo: () => void history.undo(),
+      redo: () => void history.redo(),
+      back: () => navigation.back(),
+      forward: () => navigation.forward(),
+      help: () => (help.isOpen = true)
+    })
   )
 
   const carriesFiles = (event: DragEvent): boolean =>
@@ -123,6 +121,8 @@
   </main>
 </div>
 {#if isDropping}<div class="drop">Drop to add to your library</div>{/if}
+{#if settings.isLoaded && !settings.value.isSetUp}<WelcomeDialog />{/if}
+{#if help.isOpen}<ShortcutsDialog onclose={() => (help.isOpen = false)} />{/if}
 <ImportStatus />
 <Toasts />
 

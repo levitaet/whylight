@@ -15,7 +15,7 @@
   import SearchGroupCard from '../search/SearchGroupCard.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
   import { navigation } from '../stores/navigation.svelte'
-  import { shortcuts } from '../stores/shortcuts.svelte'
+  import { shortcuts } from '../stores/shortcuts'
   import { toasts } from '../stores/toasts.svelte'
 
   /** What to look for at first. Coming back here restores what was there instead. */
@@ -66,10 +66,7 @@
     return () => clearTimeout(timer)
   })
   $effect(() =>
-    shortcuts.register([
-      { keys: 'Ctrl+F', label: 'Search', group: 'Search', run: () => input?.select() },
-      { keys: 'R', label: 'Random highlight', group: 'Search', run: () => void openRandom() }
-    ])
+    shortcuts.bind('search', { edit: () => input?.select(), random: () => void openRandom() })
   )
 
   function ask(next: SearchQuery): void {

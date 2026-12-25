@@ -2,6 +2,8 @@ export type Theme = 'system' | 'light' | 'dark' | 'sepia'
 export type PdfBackupMode = 'marked' | 'all' | 'none'
 
 export interface Settings {
+  /** The welcome screen was closed. */
+  isSetUp: boolean
   theme: Theme
   /** Absolute path, or null for Documents\Whylight. */
   libraryFolder: string | null
@@ -24,6 +26,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  isSetUp: false,
   theme: 'system',
   libraryFolder: null,
   backupFolder: null,

@@ -1,13 +1,9 @@
-import { untrack } from 'svelte'
+import { SHORTCUTS, type ShortcutActions, type ShortcutGroupName } from './shortcut-catalog'
 
-export interface Shortcut {
+interface Shortcut {
   /** Such as "Ctrl+Shift+F", "Alt+Left" or "1". */
   keys: string
-  label: string
-  group: string
   run: () => void
-  /** Also works while typing in a text field. */
-  whileTyping?: boolean
 }
 
 const KEY_NAMES: Record<string, string> = {
@@ -35,29 +31,36 @@ export function isTyping(target: EventTarget | null): boolean {
   )
 }
 
-/** Every keyboard shortcut in the app. Views add theirs while they are open. */
+/** The shortcuts that work right now. Views add theirs while they are open. */
 class Shortcuts {
-  private registered = $state.raw<Shortcut[]>([])
+  private registered: Shortcut[] = []
 
-  readonly all = $derived(this.registered)
+  /** Gives a group from the catalog its actions. Returns a function that removes them again. */
+  bind<G extends ShortcutGroupName>(group: G, actions: ShortcutActions<G>): () => void {
+    const entries = Object.entries<{ keys: readonly string[] }>(SHORTCUTS[group].actions)
+    return this.register(
+      entries.flatMap(([action, { keys }]) =>
+        keys.map((key) => ({
+          keys: key,
+          run: () => actions[action as keyof ShortcutActions<G>]()
+        }))
+      )
+    )
+  }
 
-  /** Returns a function that removes them again, so it fits `$effect`. */
+  /** For shortcuts that the user defines. */
   register(shortcuts: Shortcut[]): () => void {
-    // Untracked, or the effect that registers would depend on the list it changes.
-    this.registered = [...untrack(() => this.registered), ...shortcuts]
+    this.registered = [...this.registered, ...shortcuts]
     return () => {
       this.registered = this.registered.filter((shortcut) => !shortcuts.includes(shortcut))
     }
   }
 
   handle(event: KeyboardEvent): void {
-    if (event.defaultPrevented) return
+    if (event.defaultPrevented || isTyping(event.target)) return
     const keys = keysOf(event)
-    const typing = isTyping(event.target)
     // The most recently opened view wins.
-    const match = this.registered.findLast(
-      (shortcut) => shortcut.keys === keys && (!typing || shortcut.whileTyping)
-    )
+    const match = this.registered.findLast((shortcut) => shortcut.keys === keys)
     if (!match) return
     event.preventDefault()
     match.run()

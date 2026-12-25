@@ -25,7 +25,7 @@
   import { LiveQuery } from '../stores/live-query.svelte'
   import { navigation } from '../stores/navigation.svelte'
   import { settings } from '../stores/settings.svelte'
-  import { shortcuts, type Shortcut } from '../stores/shortcuts.svelte'
+  import { shortcuts } from '../stores/shortcuts'
   import { toasts } from '../stores/toasts.svelte'
 
   interface Props {
@@ -195,34 +195,26 @@
     else selectedId = null
   }
 
-  const group = 'Reader'
-  const commands: Shortcut[] = [
-    { keys: 'Ctrl+F', label: 'Find in paper', group, run: () => (isFinding = true) },
-    { keys: 'Ctrl+=', label: 'Zoom in', group, run: () => viewer?.zoomIn() },
-    { keys: 'Ctrl++', label: 'Zoom in', group, run: () => viewer?.zoomIn() },
-    { keys: 'Ctrl+-', label: 'Zoom out', group, run: () => viewer?.zoomOut() },
-    { keys: 'Ctrl+0', label: 'Fit width', group, run: () => viewer?.fitWidth() },
-    { keys: 'F', label: 'Focus mode', group, run: () => (isFocused = !isFocused) },
-    { keys: 'O', label: 'Contents', group, run: () => (showsOutline = !showsOutline) },
-    { keys: 'H', label: 'Highlights panel', group, run: () => (showsPanel = !showsPanel) },
-    { keys: 'A', label: 'Highlight an area', group, run: toggleArea },
-    { keys: 'J', label: 'Next highlight', group, run: () => selectNeighbour(1) },
-    { keys: 'K', label: 'Previous highlight', group, run: () => selectNeighbour(-1) },
-    {
-      keys: 'Delete',
-      label: 'Delete highlight',
-      group,
-      run: () => selectedId && void remove(selectedId)
-    },
-    { keys: 'Esc', label: 'Cancel or close', group, run: escape }
-  ]
-  $effect(() => shortcuts.register(commands))
+  $effect(() =>
+    shortcuts.bind('reader', {
+      find: () => (isFinding = true),
+      focus: () => (isFocused = !isFocused),
+      outline: () => (showsOutline = !showsOutline),
+      panel: () => (showsPanel = !showsPanel),
+      area: toggleArea,
+      next: () => selectNeighbour(1),
+      previous: () => selectNeighbour(-1),
+      remove: () => selectedId && void remove(selectedId),
+      zoomIn: () => viewer?.zoomIn(),
+      zoomOut: () => viewer?.zoomOut(),
+      fitWidth: () => viewer?.fitWidth(),
+      escape
+    })
+  )
   $effect(() =>
     shortcuts.register(
-      kinds.active.flatMap(({ id, name, shortcut }) =>
-        shortcut
-          ? [{ keys: shortcut, label: name, group: 'Highlight as', run: () => void pickKind(id) }]
-          : []
+      kinds.active.flatMap(({ id, shortcut }) =>
+        shortcut ? [{ keys: shortcut, run: () => void pickKind(id) }] : []
       )
     )
   )

@@ -20,7 +20,7 @@
   import { run } from '../stores/history.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
   import { navigation } from '../stores/navigation.svelte'
-  import { shortcuts } from '../stores/shortcuts.svelte'
+  import { shortcuts } from '../stores/shortcuts'
 
   interface Props {
     fileId: string
@@ -132,15 +132,14 @@
     else selectedId = null
   }
 
-  const group = 'Handwritten notes'
   $effect(() =>
-    shortcuts.register([
-      { keys: 'A', label: 'Cut out a piece', group, run: toggleCutting },
-      { keys: 'Ctrl+=', label: 'Zoom in', group, run: () => viewer?.zoomIn() },
-      { keys: 'Ctrl+-', label: 'Zoom out', group, run: () => viewer?.zoomOut() },
-      { keys: 'Ctrl+0', label: 'Fit width', group, run: () => viewer?.fitWidth() },
-      { keys: 'Esc', label: 'Cancel', group, run: escape }
-    ])
+    shortcuts.bind('notes', {
+      cut: toggleCutting,
+      zoomIn: () => viewer?.zoomIn(),
+      zoomOut: () => viewer?.zoomOut(),
+      fitWidth: () => viewer?.fitWidth(),
+      escape
+    })
   )
 
   const placesOf = ({ highlightIds, isInExtraNotes }: ClipView): string =>

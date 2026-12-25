@@ -6,6 +6,7 @@
   import { settings } from '../stores/settings.svelte'
   import { toasts } from '../stores/toasts.svelte'
   import { undoAction } from '../stores/history.svelte'
+  import FolderField from './FolderField.svelte'
   import MergeBackupDialog from './MergeBackupDialog.svelte'
   import RestoreDialog from './RestoreDialog.svelte'
 
@@ -76,11 +77,6 @@
     input.value = String(autoBackupCount)
     await settings.update({ autoBackupCount })
   }
-
-  async function chooseFolder(): Promise<void> {
-    const backupFolder = await window.whylight.app.chooseFolder('Where should backups go?')
-    if (backupFolder) await settings.update({ backupFolder })
-  }
 </script>
 
 <section>
@@ -95,11 +91,12 @@
       in use can damage it. Keep it in a folder that stays on this computer, and sync the backups.
     </p>
   {/if}
-  <div class="field">
-    <span>Folder</span>
-    <span class="path">{settings.value.backupFolder ?? info?.backupFolder}</span>
-    <button class="button" onclick={() => void chooseFolder()}>Change</button>
-  </div>
+  <FolderField
+    label="Backup folder"
+    setting="backupFolder"
+    fallback={info?.backupFolder}
+    question="Where should backups go?"
+  />
   <label class="field">
     <span>Also copy PDFs</span>
     <select
@@ -171,11 +168,6 @@
     align-items: center;
     justify-content: start;
     gap: 12px;
-  }
-  .path {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .check,
   .buttons {

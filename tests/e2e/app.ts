@@ -48,9 +48,8 @@ async function savePages(started: readonly RunningApp[], testInfo: TestInfo): Pr
   }
 }
 
-async function launchApp(
-  folder = mkdtempSync(join(tmpdir(), 'whylight-e2e-'))
-): Promise<RunningApp> {
+async function launchApp(existing?: string): Promise<RunningApp> {
+  const folder = existing ?? mkdtempSync(join(tmpdir(), 'whylight-e2e-'))
   const env = Object.fromEntries(
     Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
   )
@@ -71,6 +70,7 @@ async function launchApp(
   })
   const page = await app.firstWindow()
   page.setDefaultTimeout(10_000)
+  if (!existing) await page.getByRole('button', { name: 'Start reading' }).click()
   return { app, page, folder }
 }
 
