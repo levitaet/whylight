@@ -9,12 +9,18 @@
   import ContextCard from '../paper/ContextCard.svelte'
   import CustomFields from '../paper/CustomFields.svelte'
   import FileList from '../paper/FileList.svelte'
+  import HandwrittenNotes from '../paper/HandwrittenNotes.svelte'
   import MatchDialog from '../paper/MatchDialog.svelte'
   import MetadataEditor from '../paper/MetadataEditor.svelte'
   import MetadataStatus from '../paper/MetadataStatus.svelte'
   import NoteList from '../paper/NoteList.svelte'
   import PaperGroups from '../paper/PaperGroups.svelte'
   import ReadingHistory from '../paper/ReadingHistory.svelte'
+  import CiteDialog from '../research/CiteDialog.svelte'
+  import LinkList from '../research/LinkList.svelte'
+  import LinkPicker from '../research/LinkPicker.svelte'
+  import { liveClips, liveLinks } from '../research/queries'
+  import ReportDialog from '../research/ReportDialog.svelte'
   import { run, undoAction } from '../stores/history.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
   import { navigation } from '../stores/navigation.svelte'
@@ -45,11 +51,13 @@
     ['notes', 'custom_values'],
     { notes: [], values: [] }
   )
-  let dialog = $state<'match' | 'edit' | null>(null)
+  const links = liveLinks(() => paperId)
+  const clips = liveClips(() => paperId)
+  let dialog = $state<'match' | 'edit' | 'report' | 'cite' | 'link' | null>(null)
   let showsHistory = $state(false)
 
   const detail = $derived(query.value)
-  const links = $derived.by(() => {
+  const webLinks = $derived.by(() => {
     if (!detail) return []
     const { doi, arxivId, openAccessUrl } = detail.paper
     return [
@@ -100,7 +108,7 @@
             {paper.citationCount.toLocaleString()} citations
           </span>
         {/if}
-        {#each links as { label, url } (label)}
+        {#each webLinks as { label, url } (label)}
           <a href={url} target="_blank" rel="noreferrer">{label}</a>
         {/each}
       </p>
@@ -127,6 +135,8 @@
       >
       <button class="button" onclick={() => (dialog = 'edit')}>Edit metadata</button>
       <button class="button" onclick={() => (dialog = 'match')}>Find metadata</button>
+      <button class="button" onclick={() => (dialog = 'report')}>Report</button>
+      <button class="button" onclick={() => (dialog = 'cite')}>Cite</button>
       <button class="button danger" onclick={() => void remove()}>Delete</button>
       <select
         aria-label="Reading status"
@@ -169,7 +179,22 @@
       </section>
     {/if}
 
-    <NoteList {paperId} notes={extras.value.notes} />
+    <section>
+      {#if links.value.length > 0}
+        <h2>Links</h2>
+        <LinkList links={links.value} showsOrigin />
+      {/if}
+      <button class="link-button" onclick={() => (dialog = 'link')}>
+        Link to another paper or highlight
+      </button>
+    </section>
+
+    <NoteList
+      {paperId}
+      notes={extras.value.notes}
+      clips={clips.value.filter(({ isInExtraNotes }) => isInExtraNotes)}
+    />
+    <HandwrittenNotes {paperId} files={detail.files.filter(({ kind }) => kind === 'notes')} />
 
     <ReadingHistory {paperId} readThroughs={detail.readThroughs} highlights={highlights.value} />
 
@@ -187,6 +212,12 @@
     <MetadataEditor {detail} onclose={() => (dialog = null)} />
   {:else if dialog === 'match'}
     <MatchDialog {paperId} onclose={() => (dialog = null)} onedit={() => (dialog = 'edit')} />
+  {:else if dialog === 'report'}
+    <ReportDialog {paperId} onclose={() => (dialog = null)} />
+  {:else if dialog === 'cite'}
+    <CiteDialog {paperId} citationKey={paper.citationKey} onclose={() => (dialog = null)} />
+  {:else if dialog === 'link'}
+    <LinkPicker from={{ type: 'paper', id: paperId }} onclose={() => (dialog = null)} />
   {/if}
 {/if}
 

@@ -1,6 +1,9 @@
 import type { Highlight, PdfRect } from '../../../shared/entities'
 import type { RenderedPage } from './document-viewer'
 
+/** What it takes to draw something on a page: a highlight, or a piece of handwriting. */
+export type Mark = Pick<Highlight, 'id' | 'type' | 'anchorState' | 'anchors'>
+
 export interface HighlightStyle {
   color: string
   /** Highlights from an earlier read-through. */
@@ -12,10 +15,10 @@ const HIGHLIGHT_LAYER = 'highlight-layer'
 const PASSAGE_LAYER = 'passage-layer'
 
 /** Draws highlights over a page. Positions are percentages, so zooming needs no redraw. */
-export function drawHighlights(
+export function drawHighlights<M extends Mark>(
   page: RenderedPage,
-  highlights: readonly Highlight[],
-  styleOf: (highlight: Highlight) => HighlightStyle
+  highlights: readonly M[],
+  styleOf: (highlight: M) => HighlightStyle
 ): void {
   const marks = highlights.flatMap((highlight) => {
     if (highlight.anchorState === 'orphan') return []
@@ -66,12 +69,12 @@ function replaceLayer({ element }: RenderedPage, name: string, marks: HTMLElemen
  * The highlight under the pointer. The smallest wins, so one inside a larger area can be clicked.
  * Marks don't catch clicks themselves, because that would block text selection.
  */
-export function highlightAt(
+export function highlightAt<M extends Mark>(
   page: RenderedPage,
-  highlights: readonly Highlight[],
+  highlights: readonly M[],
   clientX: number,
   clientY: number
-): Highlight | null {
+): M | null {
   const origin = page.element.getBoundingClientRect()
   const [x, y] = page.viewport.convertToPdfPoint(clientX - origin.left, clientY - origin.top)
   const hits = highlights.flatMap((highlight) => {
@@ -85,7 +88,7 @@ export function highlightAt(
   return hits[0]?.highlight ?? null
 }
 
-const rectsOn = (highlight: Highlight, page: number): PdfRect[] =>
+const rectsOn = (highlight: Mark, page: number): PdfRect[] =>
   highlight.anchors.filter((anchor) => anchor.page === page).flatMap(({ rects }) => rects)
 
 const percent = (fraction: number): string => `${(fraction * 100).toFixed(3)}%`

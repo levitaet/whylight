@@ -1,7 +1,13 @@
-<script lang="ts">
+<script module lang="ts">
+  export interface Point {
+    x: number
+    y: number
+  }
+</script>
+
+<script lang="ts" generics="M extends Mark">
   import { onMount } from 'svelte'
   import type { HighlightPlacement } from '../../../shared/commands'
-  import type { Highlight } from '../../../shared/entities'
   import { measureRange } from '../../../shared/page-text'
   import type { Passage } from '../../../shared/search'
   import type { ReadingPosition } from '../../../shared/views'
@@ -12,29 +18,30 @@
     type PageColors,
     type RenderedPage
   } from './document-viewer'
-  import { drawHighlights, drawPassage, highlightAt, type HighlightStyle } from './highlight-layer'
+  import {
+    drawHighlights,
+    drawPassage,
+    highlightAt,
+    type HighlightStyle,
+    type Mark
+  } from './highlight-layer'
   import type { Box } from './line-boxes'
   import { placementOfArea, placementOfSelection } from './selection'
 
-  export interface Point {
-    x: number
-    y: number
-  }
-
   interface Props {
     fileId: string
-    highlights: Highlight[]
-    styleOf: (highlight: Highlight) => HighlightStyle
+    highlights: M[]
+    styleOf: (highlight: M) => HighlightStyle
     tool: 'select' | 'area'
     passage?: Passage
     pageColors: PageColors | null
     onready: (viewer: DocumentViewer) => void
     /** The user finished selecting text or drawing an area. Null when a click cleared it. */
     onplacement: (placement: HighlightPlacement | null, at: Point) => void
-    onhighlightclick: (highlight: Highlight, at: Point) => void
-    onpage: (page: number) => void
-    onzoom: (scale: number) => void
-    onfound: (result: FindResult) => void
+    onhighlightclick: (highlight: M, at: Point) => void
+    onpage?: (page: number) => void
+    onzoom?: (scale: number) => void
+    onfound?: (result: FindResult) => void
   }
   const props: Props = $props()
 
@@ -63,9 +70,9 @@
         pageColors,
         events: {
           pageRendered: (page) => draw(page),
-          pageChanged: (page) => props.onpage(page),
-          zoomChanged: (scale) => props.onzoom(scale),
-          found: (result) => props.onfound(result),
+          pageChanged: (page) => props.onpage?.(page),
+          zoomChanged: (scale) => props.onzoom?.(scale),
+          found: (result) => props.onfound?.(result),
           positionChanged(position) {
             latestPosition = position
             clearTimeout(saveTimer)

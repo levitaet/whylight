@@ -35,6 +35,27 @@ import {
   updateKind,
   updateReadThrough
 } from './reading-commands'
+import {
+  assignCitationKeys,
+  createClip,
+  createLink,
+  createLinkType,
+  createMatrix,
+  createTemplate,
+  fileClip,
+  removeClip,
+  removeLink,
+  removeLinkType,
+  removeMatrix,
+  removeNotesFile,
+  removeTemplate,
+  setCitationKey,
+  updateClip,
+  updateLink,
+  updateLinkType,
+  updateMatrix,
+  updateTemplate
+} from './research-commands'
 import { createNote, removeNote, removeSearch, saveSearch, updateNote } from './writing-commands'
 
 type CommandRegistry = {
@@ -76,6 +97,25 @@ export const COMMANDS: CommandRegistry = {
   'note.remove': removeNote,
   'search.save': saveSearch,
   'search.remove': removeSearch,
+  'link.create': createLink,
+  'link.update': updateLink,
+  'link.remove': removeLink,
+  'linkType.create': createLinkType,
+  'linkType.update': updateLinkType,
+  'linkType.remove': removeLinkType,
+  'matrix.create': createMatrix,
+  'matrix.update': updateMatrix,
+  'matrix.remove': removeMatrix,
+  'template.create': createTemplate,
+  'template.update': updateTemplate,
+  'template.remove': removeTemplate,
+  'citation.assignKeys': assignCitationKeys,
+  'citation.setKey': setCitationKey,
+  'clip.create': createClip,
+  'clip.update': updateClip,
+  'clip.file': fileClip,
+  'clip.remove': removeClip,
+  'notesFile.remove': removeNotesFile,
   'highlight.create': createHighlight,
   'highlight.update': updateHighlight,
   'highlight.place': placeHighlight,

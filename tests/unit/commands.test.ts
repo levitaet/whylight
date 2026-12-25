@@ -1,4 +1,6 @@
+import type { Database } from 'better-sqlite3'
 import { describe, expect, it } from 'vitest'
+import { attachNotes } from '../../src/main/commands/file-commands'
 import { itemHistory } from '../../src/main/db/queries/history'
 import { listPeople } from '../../src/main/db/queries/profiles'
 import { listTrash } from '../../src/main/db/queries/trash'
@@ -33,6 +35,27 @@ function addTag({ run, db, paperId }: FilledLibrary, name: string): string {
 
 const addField = (run: FilledLibrary['run']): string =>
   run('field.create', { name: 'Sample size', type: 'number', options: [] }).id
+
+const fileOf = (db: Database, paperId: string): string =>
+  db.prepare('SELECT id FROM files WHERE paper_id = ?').pluck().get(paperId) as string
+
+const clipInput = (db: Database, paperId: string): CommandInput<'clip.create'> => ({
+  fileId: fileOf(db, paperId),
+  page: 1,
+  rect: [10, 10, 100, 60],
+  transcription: '',
+  highlightId: null
+})
+
+const addLink = ({ run, paperId, highlightId }: FilledLibrary): string =>
+  run('link.create', {
+    typeId: 'link-extends',
+    from: { type: 'highlight', id: highlightId },
+    to: { type: 'paper', id: paperId }
+  }).id
+
+const addMatrix = (run: FilledLibrary['run']): string =>
+  run('matrix.create', { name: 'Methods', paperSource: { type: 'all' }, columns: [] }).id
 
 function addPeople({ run, db, paperId }: FilledLibrary): string[] {
   const authors = ['Ada Moreno', 'A. Moreno'].map((name) => ({ ...NEW_AUTHOR, name }))
@@ -137,6 +160,48 @@ const INPUTS: { [N in CommandName]: (library: FilledLibrary) => CommandInput<N> 
   'search.remove': ({ run }) => ({
     id: run('search.save', { name: 'All', query: { text: 'a', filters: {} } }).id
   }),
+  'link.create': ({ paperId, highlightId }) => ({
+    typeId: 'link-extends',
+    from: { type: 'highlight', id: highlightId },
+    to: { type: 'paper', id: paperId }
+  }),
+  'link.update': (library) => ({ id: addLink(library), note: 'Same data' }),
+  'link.remove': (library) => ({ id: addLink(library) }),
+  'linkType.create': () => ({ name: 'replicates', inverseName: 'is replicated by' }),
+  'linkType.update': () => ({ id: 'link-extends', patch: { name: 'builds on' } }),
+  'linkType.remove': () => ({ id: 'link-extends' }),
+  'matrix.create': () => ({
+    name: 'Methods',
+    paperSource: { type: 'all' },
+    columns: [{ type: 'paper', field: 'year' }]
+  }),
+  'matrix.update': ({ run }) => ({ id: addMatrix(run), patch: { name: 'Results' } }),
+  'matrix.remove': ({ run }) => ({ id: addMatrix(run) }),
+  'template.create': () => ({ name: 'Short', body: '{{summary}}' }),
+  'template.update': () => ({ id: 'template-paper-report', patch: { body: '# {{title}}' } }),
+  'template.remove': ({ run }) => ({
+    id: run('template.create', { name: 'Short', body: '' }).id
+  }),
+  'citation.assignKeys': ({ paperId }) => ({ paperIds: [paperId] }),
+  'citation.setKey': ({ paperId }) => ({ paperId, key: 'moreno2026' }),
+  'clip.create': ({ paperId, db }) => clipInput(db, paperId),
+  'clip.update': ({ run, db, paperId }) => ({
+    id: run('clip.create', clipInput(db, paperId)).id,
+    transcription: 'Ask Ada'
+  }),
+  'clip.file': ({ run, db, paperId, highlightId }) => ({
+    id: run('clip.create', clipInput(db, paperId)).id,
+    highlightId,
+    isFiled: true
+  }),
+  'clip.remove': ({ run, db, paperId }) => ({
+    id: run('clip.create', clipInput(db, paperId)).id
+  }),
+  'notesFile.remove': ({ bus, row, db, paperId }) => {
+    const paper = row('files', fileOf(db, paperId))
+    const file = { ...paper, id: undefined, sha256: 'notes', fileName: 'Notes/a.pdf' }
+    return { id: bus.execute(attachNotes, { paperId, file }).id }
+  },
   'highlight.create': ({ row, highlightId }) => row('highlights', highlightId),
   'highlight.update': ({ highlightId }) => ({ id: highlightId, patch: { reason: 'New' } }),
   'highlight.place': ({ row, highlightId }) => ({

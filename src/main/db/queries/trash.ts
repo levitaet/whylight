@@ -34,6 +34,12 @@ const SOURCES: TrashSource[] = [
     context: PAPER_TITLE,
     onlyIf: PAPER_EXISTS
   },
+  {
+    table: 'clips',
+    label: `coalesce(nullif(transcription, ''), 'Handwriting on page ' || page)`,
+    context: `(SELECT original_name FROM files WHERE id = item.file_id)`,
+    onlyIf: `file_id IN (SELECT id FROM files WHERE deleted_at IS NULL AND ${PAPER_EXISTS})`
+  },
   { table: 'projects', label: 'name' },
   { table: 'collections', label: 'name' },
   { table: 'tags', label: 'name' },

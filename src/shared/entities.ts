@@ -1,3 +1,4 @@
+import type { PaperColumnId } from './research'
 import type { SearchQuery } from './search'
 
 /** Columns every user-data table has. */
@@ -284,9 +285,12 @@ export interface SavedSearch extends Entity {
 }
 
 export type MatrixSource =
-  { type: 'all' } | { type: 'project'; id: string } | { type: 'collection'; id: string }
+  | { type: 'all' }
+  /** `search` is a saved search. */
+  | { type: 'project' | 'collection' | 'search'; id: string }
 
-export type MatrixColumn = { type: 'paper'; field: string } | { type: 'custom'; fieldId: string }
+export type MatrixColumn =
+  { type: 'paper'; field: PaperColumnId } | { type: 'custom'; fieldId: string }
 
 export interface Matrix extends Entity {
   name: string

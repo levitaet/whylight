@@ -1,4 +1,5 @@
 import type { Passage, SearchQuery } from '../../../shared/search'
+import type { ItemReference } from '../../../shared/views'
 
 export type Route =
   | { name: 'library'; collectionId?: string }
@@ -9,10 +10,17 @@ export type Route =
   | { name: 'search'; query?: SearchQuery }
   | { name: 'projects' }
   | { name: 'project'; projectId: string }
+  | { name: 'comparisons' }
+  | { name: 'comparison'; matrixId: string }
+  | { name: 'notes'; fileId: string; clipId?: string; passage?: Passage }
   | { name: 'trash' }
   | { name: 'settings' }
 
 export type RouteName = Route['name']
+
+/** Where a paper or highlight is shown. */
+export const routeTo = ({ type, id, paperId }: ItemReference): Route =>
+  type === 'paper' ? { name: 'paper', paperId } : { name: 'reader', paperId, highlightId: id }
 
 interface Visit {
   route: Route

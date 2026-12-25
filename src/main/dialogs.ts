@@ -1,5 +1,14 @@
 import { dialog, shell, type BrowserWindow, type OpenDialogOptions } from 'electron'
 import { BACKUP_EXTENSION } from '../shared/backup'
+import type { FileType } from './export/export-service'
+import { safeName } from './library/library-folder'
+
+const FILE_TYPE_NAMES: Record<FileType, string> = {
+  md: 'Markdown',
+  pdf: 'PDF',
+  bib: 'BibTeX',
+  csv: 'Spreadsheet (CSV)'
+}
 
 /** Windows' own dialogs, attached to the app window. */
 export class Dialogs {
@@ -17,6 +26,15 @@ export class Dialogs {
     })
   }
 
+  async chooseNotes(): Promise<string | null> {
+    const [path] = await this.open({
+      title: 'Attach handwritten notes',
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      properties: ['openFile']
+    })
+    return path ?? null
+  }
+
   async chooseBackup(defaultPath: string): Promise<string | null> {
     const [path] = await this.open({
       title: 'Open a backup',
@@ -25,6 +43,15 @@ export class Dialogs {
       properties: ['openFile']
     })
     return path ?? null
+  }
+
+  /** Where to save an export. The last folder used is offered again by Windows. */
+  async chooseTarget(suggestedName: string, type: FileType): Promise<string | null> {
+    const { filePath } = await dialog.showSaveDialog(this.window(), {
+      defaultPath: `${safeName(suggestedName)}.${type}`,
+      filters: [{ name: FILE_TYPE_NAMES[type], extensions: [type] }]
+    })
+    return filePath || null
   }
 
   showInFolder(path: string): void {

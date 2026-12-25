@@ -10,6 +10,8 @@ import { CommandBus } from './commands/command-bus'
 import { runByName } from './commands/registry'
 import { openDatabase } from './db/connection'
 import { Dialogs } from './dialogs'
+import { ExportService } from './export/export-service'
+import { printPage } from './export/print-page'
 import { registerIpc, sendEvent } from './ipc/register'
 import { createServices } from './ipc/services'
 import { JobQueue } from './jobs/job-queue'
@@ -80,6 +82,17 @@ function start(): void {
   })
   const autoBackup = new AutoBackup(db, backups, settings, backupFolder)
 
+  const search = new SearchService(db)
+  const dialogs = new Dialogs(() => window)
+  const exporter = new ExportService({
+    db,
+    bus,
+    folder,
+    search,
+    printPage,
+    chooseTarget: (name, type) => dialogs.chooseTarget(name, type)
+  })
+
   registerIpc(
     createServices({
       db,
@@ -95,8 +108,9 @@ function start(): void {
       backupFolder,
       positions: new ReadingPositionStore(db),
       sittings: new SittingStore(db),
-      search: new SearchService(db),
-      dialogs: new Dialogs(() => window),
+      search,
+      exporter,
+      dialogs,
       appInfo: () => ({
         version: app.getVersion(),
         dataFolder: paths.dataFolder,

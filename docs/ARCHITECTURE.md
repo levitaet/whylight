@@ -34,6 +34,7 @@ flowchart LR
 | `src/main/pdf`      | Text extraction in a worker thread                             |
 | `src/main/metadata` | Source adapters and merge rules                                |
 | `src/main/backup`   | Export, restore, merge                                         |
+| `src/main/export`   | Reports, BibTeX and CSV                                        |
 | `src/main/jobs`     | Persistent background queue                                    |
 | `src/main/ipc`      | Maps the API contract to the code above                        |
 | `src/preload`       | Exposes `window.whylight`, nothing else                        |

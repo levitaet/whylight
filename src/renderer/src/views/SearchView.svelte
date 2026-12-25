@@ -10,6 +10,7 @@
   import { plural } from '../../../shared/text'
   import EmptyState from '../components/EmptyState.svelte'
   import FacetList from '../search/FacetList.svelte'
+  import HandwritingHint from '../search/HandwritingHint.svelte'
   import SavedSearches from '../search/SavedSearches.svelte'
   import SearchGroupCard from '../search/SearchGroupCard.svelte'
   import { LiveQuery } from '../stores/live-query.svelte'
@@ -143,7 +144,7 @@
     </header>
 
     {#if results.value}
-      {@const { groups, paperCount, highlightCount, corrections } = results.value}
+      {@const { groups, paperCount, highlightCount, corrections, notesToCheck } = results.value}
       <p class="muted count" role="status">
         {plural(paperCount, 'paper')}, {plural(highlightCount, 'highlight')}
       </p>
@@ -161,6 +162,7 @@
           {/if}
         </EmptyState>
       {/if}
+      {#if notesToCheck.length > 0}<HandwritingHint files={notesToCheck} />{/if}
     {/if}
   </div>
 </div>

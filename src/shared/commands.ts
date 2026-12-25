@@ -1,22 +1,29 @@
 import type {
+  Clip,
   Collection,
   CustomField,
   CustomFieldType,
   CustomFieldValue,
   Highlight,
   HighlightKind,
+  Link,
   LinkEndType,
+  LinkType,
+  Matrix,
   Note,
   Paper,
   Person,
   Project,
   QuestionStatus,
+  PdfRect,
   ReadThrough,
+  ReportTemplate,
   SavedSearch,
   Tag,
   UserTable,
   Venue
 } from './entities'
+import type { LinkEnd } from './research'
 import type { SearchQuery } from './search'
 import type { BibValues, LockableField } from './metadata'
 
@@ -34,7 +41,6 @@ export type PaperPatch = Partial<
     | 'whyNow'
     | 'historicalContext'
     | 'authorOrder'
-    | 'citationKey'
   >
 >
 
@@ -189,6 +195,47 @@ export interface CommandMap {
   'note.remove': { input: { id: string }; result: Done }
   'search.save': { input: { name: string; query: SearchQuery }; result: SavedSearch }
   'search.remove': { input: { id: string }; result: Done }
+  'link.create': {
+    input: { typeId: string; from: LinkEnd; to: LinkEnd; note?: string }
+    result: Link
+  }
+  'link.update': { input: { id: string; note: string | null }; result: Done }
+  'link.remove': { input: { id: string }; result: Done }
+  'linkType.create': { input: { name: string; inverseName: string }; result: LinkType }
+  'linkType.update': {
+    input: { id: string; patch: Partial<Pick<LinkType, 'name' | 'inverseName'>> }
+    result: Done
+  }
+  'linkType.remove': { input: { id: string }; result: Done }
+  'matrix.create': { input: Pick<Matrix, 'name' | 'paperSource' | 'columns'>; result: Matrix }
+  'matrix.update': {
+    input: { id: string; patch: Partial<Pick<Matrix, 'name' | 'paperSource' | 'columns'>> }
+    result: Done
+  }
+  'matrix.remove': { input: { id: string }; result: Done }
+  'template.create': { input: Pick<ReportTemplate, 'name' | 'body'>; result: ReportTemplate }
+  'template.update': {
+    input: { id: string; patch: Partial<Pick<ReportTemplate, 'name' | 'body'>> }
+    result: Done
+  }
+  'template.remove': { input: { id: string }; result: Done }
+  'citation.assignKeys': { input: { paperIds: string[] }; result: Done }
+  'citation.setKey': { input: { paperId: string; key: string }; result: Done }
+  /** Without a highlight, the clip goes to the paper's extra notes. */
+  'clip.create': {
+    input: {
+      fileId: string
+      page: number
+      rect: PdfRect
+      transcription: string
+      highlightId: string | null
+    }
+    result: Clip
+  }
+  'clip.update': { input: { id: string; transcription: string }; result: Done }
+  'clip.file': { input: { id: string; highlightId: string | null; isFiled: boolean }; result: Done }
+  'clip.remove': { input: { id: string }; result: Done }
+  'notesFile.remove': { input: { id: string }; result: Done }
   'highlight.create': { input: NewHighlight; result: Highlight }
   'highlight.update': { input: { id: string; patch: HighlightPatch }; result: Highlight }
   'highlight.place': { input: { id: string } & HighlightPlacement; result: Highlight }

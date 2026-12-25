@@ -61,6 +61,28 @@ export function measureRange(
   return lines.map(roundRect)
 }
 
+/** The text of the characters whose centers are in a box, line by line. */
+export function textWithin(items: readonly PageTextItem[], [x0, y0, x1, y1]: PdfRect): string {
+  let text = ''
+  for (const { str, hasEOL, transform, width } of items) {
+    const [, , , , x, y] = transform
+    const center = y + (Math.hypot(transform[2], transform[3]) * (ASCENT - DESCENT)) / 2
+    if (center >= y0 && center <= y1) {
+      text += [...str]
+        .filter((_, index, letters) => {
+          const at = x + (width * (index + 0.5)) / letters.length
+          return at >= x0 && at <= x1
+        })
+        .join('')
+    }
+    if (hasEOL) text += '\n'
+  }
+  return text
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/\s*\n\s*/g, '\n')
+    .trim()
+}
+
 function isSameLine(line: PdfRect, box: PdfRect): boolean {
   const overlap = Math.min(line[3], box[3]) - Math.max(line[1], box[1])
   const height = Math.min(line[3] - line[1], box[3] - box[1])

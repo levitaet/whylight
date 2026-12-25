@@ -52,7 +52,7 @@ export class LibraryFolder {
 }
 
 /** Windows forbids some characters in names, and names that end in a dot or a space. */
-function safeName(name: string): string {
+export function safeName(name: string): string {
   const cleaned = name
     // eslint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ')

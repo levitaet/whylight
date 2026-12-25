@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import type { LinkEndType } from '../../../shared/entities'
   import type { SearchResults, TextPart } from '../../../shared/search'
   import { kinds } from '../stores/kinds.svelte'
@@ -15,8 +16,10 @@
     excludeId: string
     onpick: (item: PickedItem) => void
     onclose: () => void
+    /** Choices to make first. */
+    children?: Snippet
   }
-  const { title, excludeId, onpick, onclose }: Props = $props()
+  const { title, excludeId, onpick, onclose, children }: Props = $props()
 
   const MAX_PAPERS = 12
   let text = $state('')
@@ -49,6 +52,7 @@
 </script>
 
 <Dialog {title} {onclose}>
+  {@render children?.()}
   <input
     type="text"
     aria-label="Find a paper or highlight"

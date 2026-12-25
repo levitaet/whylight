@@ -8,7 +8,10 @@ flowchart LR
   Library --> Paper[Paper page]
   Paper --> Reader
   Search -->|exact spot| Reader
-  Projects --> Matrix
+  Projects --> Matrix[Comparison]
+  Paper --> Report[Report and citation]
+  Paper --> Notes[Handwritten notes]
+  Search --> Notes
   Projects --> Reader
   Paper --> Author[Author / venue page]
   Author --> Paper
@@ -81,6 +84,21 @@ flowchart LR
   Results --> Highlight[Highlight: opens it]
   Results --> Page[Page text: opens and marks it]
 ```
+
+## Handwritten notes
+
+```mermaid
+flowchart LR
+  Tablet[PDF from the tablet] --> Attach[Attach to a paper]
+  Attach --> Text{Handwriting<br/>recognized?}
+  Text -->|yes| Index[Search finds it]
+  Text -->|no| Say[Say that search can't read it]
+  Attach --> Box[Draw a box around a piece]
+  Box --> Highlight[On a highlight]
+  Box --> Extra[In the extra notes]
+```
+
+When a search finds little, it suggests looking through the notes by eye.
 
 ## Every change
 

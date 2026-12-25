@@ -50,6 +50,14 @@ export const attachFile: Command<AttachInput, LibraryFile> = {
   }
 }
 
+/** A PDF of handwritten notes about a paper. */
+export const attachNotes: Command<{ paperId: string; file: NewRow<'files'> }, LibraryFile> = {
+  name: 'file.attachNotes',
+  label: 'Attach handwritten notes',
+  apply: ({ rows }, { paperId, file }) =>
+    rows.insert('files', { ...file, paperId, kind: 'notes', isPrimary: false })
+}
+
 export const switchFile: Command<Omit<AttachInput, 'file'> & { fileId: string }, null> = {
   name: 'file.switch',
   label: 'Switch PDF version',

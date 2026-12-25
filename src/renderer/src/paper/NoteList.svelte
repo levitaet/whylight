@@ -1,16 +1,20 @@
 <script lang="ts">
   import Trash from '@lucide/svelte/icons/trash-2'
   import type { Note } from '../../../shared/entities'
+  import type { ClipView } from '../../../shared/research'
   import AutoTextarea from '../components/AutoTextarea.svelte'
   import IconButton from '../components/IconButton.svelte'
+  import ClipCard from '../research/ClipCard.svelte'
   import { run, undoAction } from '../stores/history.svelte'
   import { toasts } from '../stores/toasts.svelte'
 
   interface Props {
     paperId: string
     notes: Note[]
+    /** Handwriting filed here. */
+    clips: ClipView[]
   }
-  const { paperId, notes }: Props = $props()
+  const { paperId, notes, clips }: Props = $props()
 
   let isAdding = $state(false)
 
@@ -26,7 +30,7 @@
 </script>
 
 <section>
-  {#if notes.length > 0 || isAdding}<h2>Extra notes</h2>{/if}
+  {#if notes.length > 0 || clips.length > 0 || isAdding}<h2>Extra notes</h2>{/if}
   {#each notes as { id, body } (id)}
     <div class="note">
       <AutoTextarea
@@ -37,6 +41,7 @@
       <IconButton icon={Trash} label="Delete note" onclick={() => void remove(id)} />
     </div>
   {/each}
+  {#each clips as clip (clip.id)}<ClipCard {clip} />{/each}
   {#if isAdding}
     <AutoTextarea
       label="New note"

@@ -3,7 +3,9 @@ import {
   flattenCollections,
   possibleParents
 } from '../../src/renderer/src/organize/collection-tree'
+import { drawEdges, layoutGraph, type Point } from '../../src/renderer/src/research/graph-layout'
 import { IDLE_AFTER_MS, SittingTracker } from '../../src/renderer/src/reader/sitting-tracker'
+import { textWithin, type PageTextItem } from '../../src/shared/page-text'
 import type { CollectionSummary, Sitting } from '../../src/shared/views'
 
 describe('collection tree', () => {
@@ -89,5 +91,64 @@ describe('SittingTracker', () => {
     const { tracker, saved } = setup()
     tracker.finish()
     expect(saved).toEqual([])
+  })
+})
+
+describe('paper graph', () => {
+  const size = { width: 700, height: 400 }
+  const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y)
+
+  it('puts linked papers closer than unlinked ones, inside the drawing', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f']
+    const pairs = [
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'c' },
+      { from: 'd', to: 'e' },
+      { from: 'e', to: 'f' }
+    ]
+    const at = layoutGraph(ids, pairs, size)
+    expect(distance(at.get('a')!, at.get('b')!)).toBeLessThan(distance(at.get('a')!, at.get('e')!))
+    for (const { x, y } of at.values()) {
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(x).toBeLessThanOrEqual(size.width)
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(y).toBeLessThanOrEqual(size.height)
+    }
+    expect(layoutGraph(ids, pairs, size)).toEqual(at)
+  })
+
+  it('handles one paper and none', () => {
+    expect(layoutGraph([], [], size).size).toBe(0)
+    expect(layoutGraph(['a'], [], size).get('a')).toEqual({ x: 350, y: 200 })
+  })
+
+  it('draws one line per direction and joins the labels', () => {
+    const at = layoutGraph(['a', 'b'], [{ from: 'a', to: 'b' }], size)
+    const edges = drawEdges(
+      [
+        { from: 'a', to: 'b', label: 'extends' },
+        { from: 'a', to: 'b', label: 'cites' },
+        { from: 'b', to: 'a', label: 'contradicts' }
+      ],
+      at
+    )
+    expect(edges.map(({ label }) => label)).toEqual(['extends, cites', 'contradicts'])
+    expect(edges[0].middle).not.toEqual(edges[1].middle)
+  })
+})
+
+describe('text inside a box', () => {
+  const item = (str: string, x: number, y: number, hasEOL = false): PageTextItem => ({
+    str,
+    hasEOL,
+    transform: [10, 0, 0, 10, x, y],
+    width: str.length * 5
+  })
+  const items = [item('first line', 100, 700, true), item('second line', 100, 680, true)]
+
+  it('takes only the characters in it', () => {
+    expect(textWithin(items, [90, 690, 400, 720])).toBe('first line')
+    expect(textWithin(items, [90, 670, 126, 720])).toBe('first\nsecon')
+    expect(textWithin(items, [300, 670, 400, 720])).toBe('')
   })
 })
