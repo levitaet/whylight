@@ -1,4 +1,5 @@
-import type { Highlight, Paper, UserTable } from './entities'
+import type { Highlight, Paper, Person, UserTable, Venue } from './entities'
+import type { BibValues, LockableField } from './metadata'
 
 /** Bookkeeping fields of a paper. Bibliographic fields have their own command, which locks them. */
 export type PaperPatch = Partial<
@@ -37,12 +38,47 @@ export type HighlightPlacement = Pick<
   'anchors' | 'quoteExact' | 'quotePrefix' | 'quoteSuffix'
 >
 
+export interface AuthorEntry {
+  /** Null to find or add the person by name. */
+  personId: string | null
+  /** As printed on the paper. */
+  name: string
+  affiliation: string | null
+  isCorresponding: boolean
+  isEqualContribution: boolean
+}
+
+export type PersonPatch = Partial<
+  Pick<Person, 'name' | 'familyName' | 'orcid' | 'dblpId' | 'homepage' | 'affiliation' | 'notes'>
+>
+
+export type VenuePatch = Partial<
+  Pick<
+    Venue,
+    'name' | 'abbreviation' | 'type' | 'publisher' | 'issn' | 'website' | 'rank' | 'notes'
+  >
+>
+
 type Done = null
 
 /** Every command the renderer can run: its input and what it returns. */
 export interface CommandMap {
   'paper.update': { input: { ids: string[]; patch: PaperPatch }; result: Done }
   'paper.remove': { input: { ids: string[] }; result: Done }
+  /** Only what changed. Changed fields get locked. */
+  'metadata.edit': {
+    input: { paperId: string; values?: BibValues; authors?: AuthorEntry[]; venue?: string | null }
+    result: Done
+  }
+  'metadata.lock': {
+    input: { paperId: string; field: LockableField; locked: boolean }
+    result: Done
+  }
+  'metadata.keepEmpty': { input: { paperId: string }; result: Done }
+  'person.update': { input: { id: string; patch: PersonPatch }; result: Done }
+  'person.merge': { input: { keepId: string; mergeId: string }; result: Done }
+  'venue.update': { input: { id: string; patch: VenuePatch }; result: Done }
+  'venue.merge': { input: { keepId: string; mergeId: string }; result: Done }
   'highlight.create': { input: NewHighlight; result: Highlight }
   'highlight.update': { input: { id: string; patch: HighlightPatch }; result: Highlight }
   'highlight.place': { input: { id: string } & HighlightPlacement; result: Highlight }

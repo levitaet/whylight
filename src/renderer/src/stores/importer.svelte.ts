@@ -32,6 +32,11 @@ class Importer {
     if (path) await this.attach(paperId, path)
   }
 
+  /** Makes another version the one to read. */
+  async switchTo(fileId: string): Promise<void> {
+    await this.place(window.whylight.library.switchFile(fileId))
+  }
+
   async decide(choice: 'new-version' | 'separate'): Promise<void> {
     const [current, ...rest] = this.undecided
     this.undecided = rest
@@ -59,12 +64,13 @@ class Importer {
     }
   }
 
-  private async attach(paperId: string, path: string): Promise<void> {
+  private attach(paperId: string, path: string): Promise<void> {
+    return this.place(window.whylight.library.attachTo(paperId, path))
+  }
+
+  private async place(request: Promise<AttachSummary>): Promise<void> {
     try {
-      toasts.show(
-        describeAttached(await window.whylight.library.attachTo(paperId, path)),
-        undoAction
-      )
+      toasts.show(describeAttached(await request), undoAction)
     } catch (error) {
       toasts.error(error)
     }

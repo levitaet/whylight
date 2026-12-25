@@ -1,5 +1,5 @@
 import type { Database } from 'better-sqlite3'
-import { strToU8, unzipSync, zipSync } from 'fflate'
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -19,6 +19,18 @@ async function filledLibrary(): Promise<LibraryHarness & { paperId: string }> {
   const kept = await library.highlight(paperId, 'Readers mark far more than they later use.')
   const deleted = await library.highlight(paperId, 'We did not measure whether')
   library.run('highlight.update', { id: kept.id, patch: { reason: 'Línea con "comillas"\n✓' } })
+  const author = {
+    personId: null,
+    affiliation: null,
+    isCorresponding: true,
+    isEqualContribution: false
+  }
+  library.run('metadata.edit', {
+    paperId,
+    values: { title: 'Lanterns' },
+    authors: [{ ...author, name: 'Ada Moreno' }],
+    venue: 'Journal of Reading'
+  })
   library.run('highlight.remove', { ids: [deleted.id] })
   return { ...library, paperId }
 }
@@ -80,6 +92,26 @@ describe('backup round trip', () => {
     settings.update({ libraryFolder: 'C:\\Mine' })
     await backupsFor(target.db, target.folder, folder).replaceWith(path)
     expect(settings.get()).toMatchObject({ libraryFolder: 'C:\\Mine', theme: 'sepia' })
+  })
+})
+
+describe('what stays out of a backup', () => {
+  it('leaves out secrets and folders of this computer', async () => {
+    const { db, folder: library } = createLibrary()
+    const settings = {
+      openAlexKey: 'sk-secret',
+      libraryFolder: 'D:\\Private',
+      theme: 'dark'
+    } as const
+    new SettingsStore(db).update(settings)
+    const folder = temporaryFolder()
+    const { path } = await backupsFor(db, library, folder).createIn(folder, 'none')
+    const files = unzipSync(readFileSync(path))
+    const everything = Object.values(files)
+      .map((bytes) => strFromU8(bytes))
+      .join('\n')
+    expect(everything).toContain('theme')
+    expect(everything).not.toMatch(/sk-secret|Private/)
   })
 })
 

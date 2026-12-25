@@ -2,6 +2,7 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
   import FolderKanban from '@lucide/svelte/icons/folder-kanban'
+  import Loader from '@lucide/svelte/icons/loader'
   import Library from '@lucide/svelte/icons/library'
   import Redo from '@lucide/svelte/icons/redo-2'
   import Search from '@lucide/svelte/icons/search'
@@ -9,8 +10,12 @@
   import Trash from '@lucide/svelte/icons/trash-2'
   import Undo from '@lucide/svelte/icons/undo-2'
   import type { Component } from 'svelte'
+  import JobsPanel from './JobsPanel.svelte'
   import { history } from '../stores/history.svelte'
+  import { jobs } from '../stores/jobs.svelte'
   import { navigation, type Route } from '../stores/navigation.svelte'
+
+  let showsJobs = $state(false)
 
   interface Item {
     route: Route
@@ -71,8 +76,15 @@
 
   {#each items as item (item.label)}{@render link(item)}{/each}
   <span class="spacer"></span>
+  {#if jobs.summary}
+    <button class="item" onclick={() => (showsJobs = true)}>
+      <Loader size={17} />
+      {jobs.summary}
+    </button>
+  {/if}
   {#each utilities as item (item.label)}{@render link(item)}{/each}
 </nav>
+{#if showsJobs}<JobsPanel onclose={() => (showsJobs = false)} />{/if}
 
 <style>
   nav {

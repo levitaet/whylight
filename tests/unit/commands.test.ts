@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { itemHistory } from '../../src/main/db/queries/history'
+import { listPeople } from '../../src/main/db/queries/profiles'
 import { listTrash } from '../../src/main/db/queries/trash'
 import type { CommandInput, CommandName } from '../../src/shared/commands'
 import { dumpUserData } from '../helpers/database'
@@ -18,6 +19,25 @@ async function libraryWithHighlight(): Promise<
 
 type FilledLibrary = Awaited<ReturnType<typeof libraryWithHighlight>>
 
+const NEW_AUTHOR = {
+  personId: null,
+  affiliation: null,
+  isCorresponding: false,
+  isEqualContribution: false
+}
+
+function addPeople({ run, db, paperId }: FilledLibrary): string[] {
+  const authors = ['Ada Moreno', 'A. Moreno'].map((name) => ({ ...NEW_AUTHOR, name }))
+  run('metadata.edit', { paperId, authors })
+  return listPeople(db).map(({ id }) => id)
+}
+
+function addVenues({ run, db, paperId }: FilledLibrary): string[] {
+  run('metadata.edit', { paperId, venue: 'JoR' })
+  run('metadata.edit', { paperId, venue: 'Journal of Reading' })
+  return db.prepare('SELECT id FROM venues ORDER BY name DESC').pluck().all() as string[]
+}
+
 /**
  * One input per command. A command without an entry doesn't compile, so none can skip this test.
  * Entries may run other commands first to set the scene.
@@ -25,6 +45,24 @@ type FilledLibrary = Awaited<ReturnType<typeof libraryWithHighlight>>
 const INPUTS: { [N in CommandName]: (library: FilledLibrary) => CommandInput<N> } = {
   'paper.update': ({ paperId }) => ({ ids: [paperId], patch: { status: 'read' } }),
   'paper.remove': ({ paperId }) => ({ ids: [paperId] }),
+  'metadata.edit': ({ paperId }) => ({
+    paperId,
+    values: { title: 'Typed by hand', doi: 'https://doi.org/10.1234/X' },
+    authors: ['Ada Moreno', 'Lin Petersen'].map((name) => ({ ...NEW_AUTHOR, name })),
+    venue: 'Journal of Reading'
+  }),
+  'metadata.lock': ({ paperId }) => ({ paperId, field: 'year', locked: true }),
+  'metadata.keepEmpty': ({ paperId }) => ({ paperId }),
+  'person.update': (library) => ({ id: addPeople(library)[0], patch: { notes: 'Met in Lima' } }),
+  'person.merge': (library) => {
+    const [keepId, mergeId] = addPeople(library)
+    return { keepId, mergeId }
+  },
+  'venue.update': (library) => ({ id: addVenues(library)[0], patch: { rank: 'A*' } }),
+  'venue.merge': (library) => {
+    const [keepId, mergeId] = addVenues(library)
+    return { keepId, mergeId }
+  },
   'highlight.create': ({ row, highlightId }) => row('highlights', highlightId),
   'highlight.update': ({ highlightId }) => ({ id: highlightId, patch: { reason: 'New' } }),
   'highlight.place': ({ row, highlightId }) => ({

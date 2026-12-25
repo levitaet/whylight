@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AppInfo } from '../../../shared/api'
   import BackupSettings from '../components/BackupSettings.svelte'
+  import MetadataSettings from '../components/MetadataSettings.svelte'
   import type { Theme } from '../../../shared/settings'
   import { settings } from '../stores/settings.svelte'
 
@@ -56,9 +57,11 @@
     </div>
   </section>
 
+  <MetadataSettings />
+
   <BackupSettings {info} />
 
-  {#if info}<p class="muted">Whylight {info.version} � Database in {info.dataFolder}</p>{/if}
+  {#if info}<p class="muted">Whylight {info.version} · Database in {info.dataFolder}</p>{/if}
 </div>
 
 <style>
@@ -66,7 +69,6 @@
     display: flex;
     flex-direction: column;
     gap: 32px;
-    max-width: 820px;
   }
   .view-header {
     margin-bottom: 0;

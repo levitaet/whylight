@@ -130,6 +130,11 @@ textarea {
   padding: 28px 32px 64px;
 }
 
+/* Limits the content, not the view, so the scrollbar stays at the edge of the window. */
+.view > * {
+  max-width: 820px;
+}
+
 .view-header {
   display: flex;
   align-items: center;
@@ -139,6 +144,16 @@ textarea {
 
 .view-header h1 {
   flex: 1;
+}
+
+.flag {
+  flex: none;
+  padding: 0 7px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 17px;
 }
 
 .visually-hidden {

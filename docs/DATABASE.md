@@ -40,7 +40,7 @@ erDiagram
     text doi
     text arxiv_id
     text status "inbox to set_aside"
-    text metadata_state "pending, found, not_found, kept_empty"
+    text metadata_state "pending, found, needs_review, not_found, kept_empty, unavailable"
     text author_order "contribution, alphabetical, unknown"
     boolean keep_copy
   }

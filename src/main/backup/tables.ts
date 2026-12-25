@@ -1,3 +1,5 @@
+import type { Settings } from '../../shared/settings'
+import type { SqlRow } from '../db/row-codec'
 import { USER_TABLES } from '../db/tables'
 
 /** App state worth keeping, after the user tables it points to. Jobs and derived data stay out. */
@@ -9,5 +11,8 @@ export const BACKUP_TABLES = [...USER_TABLES, ...STATE_TABLES, ...HISTORY_TABLES
 
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 
-/** Settings that belong to one computer. */
-export const LOCAL_SETTINGS = ['libraryFolder', 'backupFolder'] as const
+/** Settings that never enter a backup: this computer's folders, and secrets. */
+const LOCAL_SETTINGS = ['libraryFolder', 'backupFolder', 'openAlexKey'] satisfies (keyof Settings)[]
+
+export const isLocalSetting = ({ key }: SqlRow): boolean =>
+  (LOCAL_SETTINGS as unknown[]).includes(key)

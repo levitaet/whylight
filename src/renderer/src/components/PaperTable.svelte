@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PaperSummary } from '../../../shared/views'
   import { formatAuthors, formatDate } from '../format'
+  import { needsMetadata } from '../paper-filter'
   import { navigation } from '../stores/navigation.svelte'
   import KindBadges from './KindBadges.svelte'
 
@@ -19,7 +20,7 @@
   const COLUMNS: Column[] = [
     { key: 'title', label: 'Title', valueOf: ({ title }) => title },
     { key: 'authors', label: 'Authors', valueOf: ({ authors }) => authors[0] ?? '' },
-    { key: 'year', label: 'Year', valueOf: ({ year }) => year ?? 0 },
+    { key: 'year', label: 'Published', valueOf: ({ year }) => year ?? 0 },
     { key: 'highlights', label: 'Highlights', valueOf: ({ highlightCount }) => highlightCount },
     { key: 'added', label: 'Added', valueOf: ({ createdAt }) => createdAt }
   ]
@@ -118,6 +119,7 @@
       >
         <span role="cell" class="title" title={paper.title}>
           <span class="name" class:untitled={!paper.hasTitle}>{paper.title}</span>
+          {#if needsMetadata(paper)}<span class="flag">Needs metadata</span>{/if}
           {#if paper.needsPdf}<span class="flag">PDF needed</span>{/if}
           {#if paper.orphanCount > 0}
             <span class="flag" title="Highlights that aren't in this PDF">
@@ -128,7 +130,9 @@
         <span role="cell" class="muted" title={paper.authors.join(', ')}>
           {formatAuthors(paper.authors)}
         </span>
-        <span role="cell">{paper.year ?? ''}</span>
+        <span role="cell" title={[paper.venue, paper.year].filter(Boolean).join(' ')}>
+          {[paper.venue, paper.year].filter(Boolean).join(' ')}
+        </span>
         <span role="cell">
           <KindBadges counts={paper.kindCounts} openQuestions={paper.openQuestions} />
         </span>
@@ -150,7 +154,7 @@
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(200px, 3fr) minmax(120px, 1.4fr) 60px minmax(110px, 1.4fr) 110px;
+    grid-template-columns: minmax(200px, 3fr) minmax(120px, 1.4fr) 130px minmax(100px, 1.2fr) 100px;
     align-items: center;
     gap: 16px;
     height: 48px;
@@ -205,14 +209,5 @@
   .untitled {
     font-family: var(--font-ui);
     font-size: 14px;
-  }
-  .flag {
-    flex: none;
-    padding: 0 7px;
-    border: 1px solid var(--accent);
-    border-radius: 9px;
-    color: var(--accent);
-    font-size: 11px;
-    line-height: 17px;
   }
 </style>

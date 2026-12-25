@@ -2,31 +2,23 @@ import type { PdfReader } from '../pdf/pdf-reader'
 import type { LibraryFolder } from './library-folder'
 import type { PageTextStore } from './page-text-store'
 
-/** Fills in page text that should exist but doesn't, one PDF at a time. */
+/** Extracts the text of PDFs that came in without it: after a restore, or after redoing an import. */
 export class TextIndexer {
-  private running: Promise<void> | null = null
-
   constructor(
     private readonly pageTexts: PageTextStore,
     private readonly folder: LibraryFolder,
     private readonly reader: PdfReader
   ) {}
 
-  /** Safe to call at any time. Calls made while it runs share the same run. */
-  run(): Promise<void> {
-    this.running ??= this.indexMissing().finally(() => (this.running = null))
-    return this.running
+  async index(fileId: string): Promise<void> {
+    const file = this.findMissing(fileId)
+    if (!file) return
+    const { pages } = await this.reader.analyze(this.folder.pathOf(file.fileName))
+    // Undo may have removed the file in the meantime.
+    if (this.findMissing(fileId)) this.pageTexts.save(fileId, pages)
   }
 
-  private async indexMissing(): Promise<void> {
-    for (const { id, fileName } of this.pageTexts.missing()) {
-      if (!this.folder.has(fileName)) continue
-      try {
-        const { pages } = await this.reader.analyze(this.folder.pathOf(fileName))
-        this.pageTexts.save(id, pages)
-      } catch (error) {
-        console.error(`Could not index ${fileName}`, error)
-      }
-    }
+  private findMissing(fileId: string): { fileName: string } | undefined {
+    return this.pageTexts.missing().find(({ id }) => id === fileId)
   }
 }

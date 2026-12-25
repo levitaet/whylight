@@ -44,7 +44,12 @@ async function launchApp(
   // Set in some terminals, and it would start Electron as plain Node.
   delete env['ELECTRON_RUN_AS_NODE']
   const app = await _electron.launch({
-    args: ['.', `--user-data-dir=${join(folder, 'electron')}`],
+    args: [
+      '.',
+      `--user-data-dir=${join(folder, 'electron')}`,
+      // Tests never reach the internet: every address fails to resolve.
+      '--host-resolver-rules=MAP * ~NOTFOUND'
+    ],
     env: {
       ...env,
       WHYLIGHT_DATA_DIR: join(folder, 'data'),
@@ -54,6 +59,20 @@ async function launchApp(
   const page = await app.firstWindow()
   page.setDefaultTimeout(10_000)
   return { app, page, folder }
+}
+
+/** Answers requests to the metadata sources. The first key found in the URL decides; others fail. */
+export async function answerRequests(
+  app: ElectronApplication,
+  answers: Record<string, string>
+): Promise<void> {
+  await app.evaluate(({ net }, bodies) => {
+    net.fetch = async (url) => {
+      const key = Object.keys(bodies).find((part) => String(url).includes(part))
+      if (!key) throw new Error('No connection')
+      return new Response(bodies[key])
+    }
+  }, answers)
 }
 
 /** Answers the next "open file" dialogs, which Playwright can't click. */

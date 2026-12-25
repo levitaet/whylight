@@ -5,19 +5,23 @@
   import Toasts from './components/Toasts.svelte'
   import { history } from './stores/history.svelte'
   import { importer } from './stores/importer.svelte'
+  import { jobs } from './stores/jobs.svelte'
   import { kinds } from './stores/kinds.svelte'
   import { navigation } from './stores/navigation.svelte'
   import { settings } from './stores/settings.svelte'
   import { shortcuts } from './stores/shortcuts.svelte'
   import { toasts } from './stores/toasts.svelte'
   import LibraryView from './views/LibraryView.svelte'
+  import PaperView from './views/PaperView.svelte'
+  import PersonView from './views/PersonView.svelte'
   import ReaderView from './views/ReaderView.svelte'
   import SettingsView from './views/SettingsView.svelte'
   import TrashView from './views/TrashView.svelte'
+  import VenueView from './views/VenueView.svelte'
 
   importer.connect()
-  Promise.all([history.connect(), settings.connect(), kinds.connect()]).catch((error) =>
-    toasts.error(error)
+  Promise.all([history.connect(), settings.connect(), kinds.connect(), jobs.connect()]).catch(
+    (error) => toasts.error(error)
   )
 
   const route = $derived(navigation.route)
@@ -71,6 +75,12 @@
       {#key route}
         <ReaderView paperId={route.paperId} highlightId={route.highlightId} page={route.page} />
       {/key}
+    {:else if route.name === 'paper'}
+      {#key route}<PaperView paperId={route.paperId} />{/key}
+    {:else if route.name === 'person'}
+      {#key route}<PersonView personId={route.personId} />{/key}
+    {:else if route.name === 'venue'}
+      {#key route}<VenueView venueId={route.venueId} />{/key}
     {:else if route.name === 'trash'}
       <TrashView />
     {:else if route.name === 'settings'}

@@ -14,6 +14,11 @@ export interface Settings {
   autoBackupCount: number
   /** Recolour PDF pages in the dark theme. Figures keep their colours. */
   darkPages: boolean
+  /** Look up new papers in the open metadata sources, which sends them the paper's id or title. */
+  lookUpAutomatically: boolean
+  /** Sent to Crossref and OpenAlex, which then answer faster. */
+  contactEmail: string | null
+  openAlexKey: string | null
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -23,5 +28,8 @@ export const DEFAULT_SETTINGS: Settings = {
   pdfBackupMode: 'marked',
   autoBackup: true,
   autoBackupCount: 10,
-  darkPages: true
+  darkPages: true,
+  lookUpAutomatically: true,
+  contactEmail: null,
+  openAlexKey: null
 }

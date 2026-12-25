@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, net } from 'electron'
 import type { Database } from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,6 +12,9 @@ import { openDatabase } from './db/connection'
 import { Dialogs } from './dialogs'
 import { registerIpc, sendEvent } from './ipc/register'
 import { createServices } from './ipc/services'
+import { JobQueue } from './jobs/job-queue'
+import { JobStore } from './jobs/job-store'
+import { PendingWork } from './jobs/pending-work'
 import { ImportService } from './library/import-service'
 import { LibraryFolder } from './library/library-folder'
 import { PageTextStore } from './library/page-text-store'
@@ -19,6 +22,10 @@ import { PaperMatcher } from './library/paper-matcher'
 import { Relinker } from './library/relinker'
 import { TextIndexer } from './library/text-indexer'
 import { setAppMenu } from './menu'
+import { PoliteHttpClient } from './metadata/http-client'
+import { LookupStatus } from './metadata/lookup-status'
+import { MetadataService } from './metadata/metadata-service'
+import { createSources, minIntervalOf } from './metadata/sources'
 import createPdfWorker from './pdf/worker?nodeWorker'
 import { WorkerPdfReader } from './pdf/worker-reader'
 import { ReadingPositionStore } from './reading-position-store'
@@ -42,10 +49,27 @@ function start(): void {
   const cMapFolder = `${join(__dirname, '../renderer/pdfjs/cmaps')}/`
   const reader = new WorkerPdfReader(() => createPdfWorker({ workerData: { cMapFolder } }))
   const pageTexts = new PageTextStore(db)
-  const indexer = new TextIndexer(pageTexts, folder, reader)
   const relinker = new Relinker(db, bus, folder, reader, pageTexts)
   const matcher = new PaperMatcher(db)
   const importer = new ImportService({ db, bus, folder, reader, matcher, relinker, pageTexts })
+  const http = new PoliteHttpClient({
+    // Read at call time, so tests can answer for the network. Uses the system's proxy settings.
+    fetch: (url, init) => net.fetch(url, init),
+    minInterval: minIntervalOf,
+    userAgent: () => `Whylight/${app.getVersion()}`
+  })
+  const sources = createSources(http, () => settings.get())
+  const status = new LookupStatus(db, bus)
+  const metadata = new MetadataService({ db, bus, sources, reader, folder, status })
+  const indexer = new TextIndexer(pageTexts, folder, reader)
+  const queue = new JobQueue(new JobStore(db), {
+    metadata: {
+      run: ({ paperId }) => metadata.lookUp(paperId),
+      onGaveUp: ({ paperId }) => status.set(paperId, 'unavailable')
+    },
+    index: { run: ({ fileId }) => indexer.index(fileId) }
+  })
+  const pendingWork = new PendingWork({ db, queue, pageTexts, folder, settings, status })
   const backups = new BackupService({
     db,
     library: folder,
@@ -62,6 +86,9 @@ function start(): void {
       folder,
       importer,
       relinker,
+      metadata,
+      queue,
+      pendingWork,
       backups,
       backupFolder,
       positions: new ReadingPositionStore(db),
@@ -84,12 +111,16 @@ function start(): void {
   bus.onChange((change) => {
     refreshMenu()
     sendEvent(window.webContents, 'dataChanged', change)
-    if (change.tables.includes('files')) void indexer.run()
+    if (change.tables.some((table) => table === 'files' || table === 'papers'))
+      pendingWork.enqueue()
   })
+  queue.onChange((jobs) => sendEvent(window.webContents, 'jobsChanged', jobs))
   settings.onChange((value) => sendEvent(window.webContents, 'settingsChanged', value))
-  void indexer.run()
+  queue.start()
+  pendingWork.enqueue()
 
   closeAfter(async () => {
+    queue.stop()
     try {
       await autoBackup.runIfNeeded()
     } catch (error) {

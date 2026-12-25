@@ -4,7 +4,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { BACKUP_FORMAT, type BackupManifest } from '../../shared/backup'
 import type { SqlRow } from '../db/row-codec'
 import { latestVersion, schemaVersion } from '../db/migrator'
-import { BACKUP_TABLES, type BackupTable } from './tables'
+import { BACKUP_TABLES, isLocalSetting, type BackupTable } from './tables'
 
 const MANIFEST = 'manifest.json'
 const dataPath = (table: BackupTable): string => `data/${table}.jsonl`
@@ -24,7 +24,8 @@ export function packArchive(db: Database, details: ManifestDetails): Uint8Array 
   const files: Record<string, Uint8Array> = {}
   const counts: Record<string, number> = {}
   for (const table of BACKUP_TABLES) {
-    const rows = db.prepare(`SELECT * FROM ${table}`).all()
+    const all = db.prepare(`SELECT * FROM ${table}`).all() as SqlRow[]
+    const rows = table === 'settings' ? all.filter((row) => !isLocalSetting(row)) : all
     files[dataPath(table)] = strToU8(rows.map((row) => `${JSON.stringify(row)}\n`).join(''))
     counts[table] = rows.length
   }

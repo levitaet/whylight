@@ -5,6 +5,7 @@
 A local-first PDF reader and research library for Windows, where every highlight keeps its reason.
 
 - **Reasons first.** Select a passage, say what kind it is, and write why it mattered.
+- **Metadata fills itself in.** Titles, authors and venues come from Crossref, arXiv, DBLP, OpenAlex and Semantic Scholar. What you type is never overwritten.
 - **Nothing is lost.** Every change can be undone, even after a restart.
 - **Yours.** One local database, no account, no cloud. Backups are small, documented files.
 
