@@ -3,9 +3,11 @@ import {
   expect,
   test as base,
   type ElectronApplication,
-  type Page
+  type Page,
+  type TestInfo
 } from '@playwright/test'
 import { mkdtempSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -20,7 +22,7 @@ type Launch = (folder?: string) => Promise<RunningApp>
 /** `launch` starts the built app on a throwaway library. Pass a folder to reopen an earlier one. */
 export const test = base.extend<{ launch: Launch }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires this form
-  launch: async ({}, use) => {
+  launch: async ({}, use, testInfo) => {
     const started: RunningApp[] = []
     const pageErrors: Error[] = []
     await use(async (folder) => {
@@ -29,11 +31,22 @@ export const test = base.extend<{ launch: Launch }>({
       running.page.on('pageerror', (error) => pageErrors.push(error))
       return running
     })
+    if (testInfo.status !== testInfo.expectedStatus) await savePages(started, testInfo)
     // Closes whatever a failed test left open. Closing twice is harmless.
     for (const { app } of started) await app.close().catch(() => {})
     expect(pageErrors).toEqual([])
   }
 })
+
+/** What the app showed when a test failed. CI keeps it with the run. */
+async function savePages(started: readonly RunningApp[], testInfo: TestInfo): Promise<void> {
+  for (const [index, { page }] of started.entries()) {
+    if (page.isClosed()) continue
+    await page.screenshot({ path: testInfo.outputPath(`app-${index + 1}.png`) }).catch(() => {})
+    const content = await page.locator('body').ariaSnapshot().catch(String)
+    await writeFile(testInfo.outputPath(`app-${index + 1}.yml`), content)
+  }
+}
 
 async function launchApp(
   folder = mkdtempSync(join(tmpdir(), 'whylight-e2e-'))
