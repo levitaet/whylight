@@ -9,6 +9,7 @@ const API = 'https://export.arxiv.org/api/query'
 /** arXiv answers with an Atom feed. The raw record is one `<entry>` as text. */
 export class Arxiv implements MetadataSource {
   readonly id = 'arxiv'
+  readonly isSlow = true
 
   constructor(private readonly http: HttpClient) {}
 
@@ -34,7 +35,7 @@ export class Arxiv implements MetadataSource {
       externalId: ids?.arxivId ?? id,
       values: known({
         title: plainText(tag(entry, 'title')),
-        abstract: plainText(tag(entry, 'summary')),
+        abstract: plainText(tag(entry, 'summary'))?.replace(/---/g, '—'),
         year: published ? Number(published.slice(0, 4)) : null,
         publishedOn: published,
         doi: tag(entry, 'arxiv:doi')?.toLowerCase(),

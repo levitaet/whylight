@@ -107,9 +107,6 @@
 {/if}
 
 <style>
-  .view > :global(*) {
-    max-width: 780px;
-  }
   .aliases {
     margin-bottom: 18px;
   }

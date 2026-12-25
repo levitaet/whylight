@@ -103,9 +103,6 @@
 {/if}
 
 <style>
-  .view > :global(*) {
-    max-width: 780px;
-  }
   .links {
     display: flex;
     gap: 14px;

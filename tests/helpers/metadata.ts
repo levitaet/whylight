@@ -30,16 +30,16 @@ export const fetched = (value: SourceRecord): FetchedRecord => ({ record: value,
 /** A source that answers from memory. `isDown` makes it unreachable. */
 export class FakeSource implements MetadataSource {
   isDown = false
-  readonly lookups: PaperIds[] = []
+  requests = 0
 
   constructor(
     readonly id: SourceId,
-    private readonly known: SourceRecord[] = []
+    private readonly known: SourceRecord[] = [],
+    readonly isSlow = false
   ) {}
 
   async lookup(ids: PaperIds): Promise<FetchedRecord | null> {
     this.answerOrFail()
-    this.lookups.push(ids)
     const found = this.known.find(
       ({ values }) =>
         (ids.doi && values.doi === ids.doi) || (ids.arxivId && values.arxivId === ids.arxivId)
@@ -57,6 +57,7 @@ export class FakeSource implements MetadataSource {
   }
 
   private answerOrFail(): void {
+    this.requests++
     if (this.isDown) throw new SourceUnavailableError(`${this.id} is down`)
   }
 }

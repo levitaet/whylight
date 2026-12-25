@@ -184,7 +184,6 @@
   }
   .view > :global(*) {
     width: 100%;
-    max-width: 780px;
   }
   header {
     display: flex;

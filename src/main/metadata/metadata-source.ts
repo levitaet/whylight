@@ -13,6 +13,8 @@ export interface FetchedRecord {
  */
 export interface MetadataSource {
   readonly id: SourceId
+  /** Allows so few requests that searches ask it only when the others find nothing. */
+  readonly isSlow?: boolean
   /** Null when the source doesn't know the paper, or can't look up by these ids. */
   lookup(ids: PaperIds): Promise<FetchedRecord | null>
   search(title: string): Promise<FetchedRecord[]>

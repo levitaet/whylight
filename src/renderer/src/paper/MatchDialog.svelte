@@ -74,7 +74,7 @@
     }}
   >
     <input
-      type="search"
+      type="text"
       aria-label="Title, DOI or arXiv id"
       placeholder="Title, DOI or arXiv id"
       bind:value={query}

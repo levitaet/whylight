@@ -69,7 +69,6 @@
     display: flex;
     flex-direction: column;
     gap: 32px;
-    max-width: 820px;
   }
   .view-header {
     margin-bottom: 0;

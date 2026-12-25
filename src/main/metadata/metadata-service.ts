@@ -19,6 +19,7 @@ import {
   lookUpIds,
   recordsOfThisPaper,
   searchTitle,
+  withoutRepeats,
   type Answers
 } from './lookup'
 import type { LookupStatus } from './lookup-status'
@@ -78,7 +79,13 @@ export class MetadataService {
     if (!title) return { query: '', candidates: [], unavailable: [] }
 
     const { candidates, unavailable } = await searchTitle(this.deps.sources, title)
-    const shown = candidates.slice(0, CANDIDATES_SHOWN)
+    // What the paper's own ids led to is worth showing even when the title is quite different.
+    const byIds = query?.trim() ? [] : (await this.byIds(idsOf(paper))).records
+    const others = byIds.map((found) => ({
+      ...found,
+      score: titleScore(title, found.record.values.title ?? '')
+    }))
+    const shown = withoutRepeats([...candidates, ...others]).slice(0, CANDIDATES_SHOWN)
     for (const { record, raw } of shown) {
       this.offered.set(offerKey(record.source, record.externalId), { record, raw })
     }
@@ -137,21 +144,26 @@ export class MetadataService {
     const { candidates } = await searchTitle(this.deps.sources, preprint.values.title!)
     const published = candidates.find((candidate) => isPublicationOf(preprint, candidate))
     if (!published) return records
-    const found = await this.completed(published)
+    // arXiv only knows the preprint, so asking it again would tell nothing new.
+    const kept = records.filter(({ record }) => record.source === 'arxiv')
+    const found = await this.completed(published, kept)
     // One record per source, and the published version says more.
     const answered = new Set(found.map(({ record }) => record.source))
     return [...found, ...records.filter(({ record }) => !answered.has(record.source))]
   }
 
   /** Adds what the other sources know about the same work. */
-  private async completed(match: FetchedRecord): Promise<FetchedRecord[]> {
+  private async completed(
+    match: FetchedRecord,
+    known: readonly FetchedRecord[] = []
+  ): Promise<FetchedRecord[]> {
     const { title, doi = null, arxivId = null, arxivVersion = null } = match.record.values
     if (!doi && !arxivId) return [match]
-    const { records } = await lookUpIds(this.deps.sources, { doi, arxivId, arxivVersion })
+    const answered = new Set([match, ...known].map(({ record }) => record.source))
+    const unasked = this.deps.sources.filter(({ id }) => !answered.has(id))
+    const { records } = await lookUpIds(unasked, { doi, arxivId, arxivVersion })
     const others = records.filter(
-      ({ record }) =>
-        record.source !== match.record.source &&
-        titleScore(title!, record.values.title ?? '') >= SAME_TITLE
+      ({ record }) => titleScore(title!, record.values.title ?? '') >= SAME_TITLE
     )
     return [match, ...others]
   }

@@ -3,7 +3,14 @@ import type { MetadataCandidate, SourceId, SourceRecord } from '../../shared/met
 import { SourceUnavailableError } from './http-client'
 import type { FetchedRecord, MetadataSource } from './metadata-source'
 import { nameKey } from './names'
-import { isAnyAuthorIn, isTitleIn, RELATED_TITLE, SAME_TITLE, titleScore } from './title-match'
+import {
+  isAnyAuthorIn,
+  isTitleIn,
+  PLAUSIBLE_TITLE,
+  RELATED_TITLE,
+  SAME_TITLE,
+  titleScore
+} from './title-match'
 
 export interface Answers {
   records: FetchedRecord[]
@@ -75,17 +82,32 @@ export async function searchTitle(
   sources: readonly MetadataSource[],
   title: string
 ): Promise<{ candidates: ScoredRecord[]; unavailable: SourceId[] }> {
-  const { records, unavailable } = await askAll(sources, (source) => source.search(title))
+  const search = async (some: readonly MetadataSource[]): Promise<Answers> =>
+    askAll(some, (source) => source.search(title))
+
+  const fast = await search(sources.filter(({ isSlow }) => !isSlow))
+  const candidates = ranked(title, fast.records)
+  if (candidates[0]?.score >= SAME_TITLE) return { candidates, unavailable: fast.unavailable }
+
+  const slow = await search(sources.filter(({ isSlow }) => isSlow))
+  return {
+    candidates: ranked(title, [...fast.records, ...slow.records]),
+    unavailable: [...fast.unavailable, ...slow.unavailable]
+  }
+}
+
+function ranked(title: string, records: readonly FetchedRecord[]): ScoredRecord[] {
   const scored = records
     .filter(({ record }) => record.values.title)
     .map((found) => ({ ...found, score: titleScore(title, found.record.values.title!) }))
-    // Sorting is stable, so equal scores stay in the order of `sources`.
+    // Sorting is stable, so equal scores stay in the order of the sources.
+    .filter(({ score }) => score >= PLAUSIBLE_TITLE)
     .toSorted((a, b) => b.score - a.score)
-  return { candidates: withoutRepeats(scored), unavailable }
+  return withoutRepeats(scored)
 }
 
 /** The same work found by several sources is offered once. */
-function withoutRepeats(candidates: readonly ScoredRecord[]): ScoredRecord[] {
+export function withoutRepeats(candidates: readonly ScoredRecord[]): ScoredRecord[] {
   const seen = new Set<string>()
   return candidates.filter(({ record: { values } }) => {
     const keys = [

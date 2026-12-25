@@ -71,8 +71,8 @@ test('asks when a match is not certain, and remembers the choice', async ({ laun
   const running = await launch()
   const { app, page } = running
   await answerRequests(app, {
-    'api.crossref.org/works?': searched(work('Tides and Other Regular Things')),
-    'api.crossref.org/works/': found(work('Tides and Other Regular Things')),
+    'api.crossref.org/works?': searched(work('Counting Tides With Borrowed Clocks')),
+    'api.crossref.org/works/': found(work('Counting Tides With Borrowed Clocks')),
     'export.arxiv.org': '<feed></feed>',
     'api.openalex.org': '{"results":[]}',
     'api.semanticscholar.org': '{"data":[]}'
@@ -84,7 +84,7 @@ test('asks when a match is not certain, and remembers the choice', async ({ laun
   await page.getByRole('button', { name: 'See matches' }).click()
   await expect(page.getByText('No answer from DBLP.')).toBeVisible()
   await page.getByRole('button', { name: 'Use this' }).click()
-  await expect(heading(page, 'Tides and Other Regular Things')).toBeVisible()
+  await expect(heading(page, 'Counting Tides With Borrowed Clocks')).toBeVisible()
 
   await page.keyboard.press('Control+z')
   await expect(heading(page, 'tides')).toBeVisible()

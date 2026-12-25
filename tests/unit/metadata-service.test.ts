@@ -85,6 +85,26 @@ describe('automatic lookup', () => {
     })
   })
 
+  it('asks a slow source once per paper', async () => {
+    const { arxivId } = await idsOfLanterns()
+    const slow = new FakeSource('arxiv', [record('arxiv', { arxivId })], true)
+    const { metadata, paperId, db, detail } = await scene(
+      'lanterns-v1.pdf',
+      new FakeSource('crossref', [record('crossref', { doi: '10.1/published' })]),
+      slow
+    )
+    db.prepare('UPDATE papers SET doi = NULL').run()
+    await metadata.lookUp(paperId)
+    expect(detail().paper).toMatchObject({ doi: '10.1/published', arxivId })
+    expect(slow.requests).toBe(1)
+  })
+
+  it('searches a slow source when the others find nothing alike', async () => {
+    const slow = new FakeSource('arxiv', [record('arxiv')], true)
+    const { metadata, paperId } = await scene('tides.pdf', new FakeSource('crossref'), slow)
+    expect((await metadata.search(paperId, LANTERNS)).candidates).toHaveLength(1)
+  })
+
   it('does not trust an id that belongs to another paper', async () => {
     const { doi } = await idsOfLanterns()
     const other = record('crossref', { doi, title: 'Soil Chemistry of the Northern Plains' })
@@ -211,8 +231,8 @@ describe('choosing a match', () => {
       new FakeSource('dblp', [second])
     )
     const { candidates } = await metadata.search(paperId, LANTERNS)
-    expect(candidates.map(({ record: { source } }) => source)).toEqual(['crossref', 'dblp'])
-    expect(candidates[0].score).toBe(1)
+    expect(candidates).toMatchObject([{ record: { source: 'crossref' }, score: 1 }])
+    await metadata.search(paperId, 'Another Paper')
 
     await metadata.choose(paperId, 'crossref', first.externalId)
     run('metadata.edit', { paperId, values: { pages: '10-20' } })
@@ -224,6 +244,18 @@ describe('choosing a match', () => {
       volume: null,
       pages: '10-20'
     })
+  })
+
+  it('leaves out matches that are nothing alike, except what the ids of the paper led to', async () => {
+    const { doi } = await idsOfLanterns()
+    const other = record('crossref', { doi, title: 'Soil Chemistry of the Northern Plains' })
+    const withId = await scene('lanterns-v1.pdf', new FakeSource('crossref', [other]))
+    expect((await withId.metadata.search(withId.paperId)).candidates).toHaveLength(1)
+
+    const without = await scene('tides.pdf', new FakeSource('crossref', [other]))
+    expect((await without.metadata.search(without.paperId)).candidates).toEqual([])
+    await without.metadata.lookUp(without.paperId)
+    expect(without.state()).toBe('not_found')
   })
 
   it('offers the same work once', async () => {

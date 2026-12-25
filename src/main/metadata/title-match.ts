@@ -2,6 +2,8 @@ import type { AuthorRecord } from '../../shared/metadata'
 
 /** Titles this close are the same title, give or take punctuation and hyphens. */
 export const SAME_TITLE = 0.95
+/** Sources answer every search with something. Below this, it isn't worth showing. */
+export const PLAUSIBLE_TITLE = 0.5
 /** Below this, two records describe different papers. */
 export const RELATED_TITLE = 0.6
 

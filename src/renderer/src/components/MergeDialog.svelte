@@ -25,12 +25,7 @@
 
 <Dialog {title} {onclose}>
   <p class="muted">{explanation}</p>
-  <input
-    type="search"
-    placeholder="Filter by name"
-    aria-label="Filter by name"
-    bind:value={filter}
-  />
+  <input type="text" placeholder="Filter by name" aria-label="Filter by name" bind:value={filter} />
   <ul>
     {#each shown as { id, name, detail } (id)}
       <li>
